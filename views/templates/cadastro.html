@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block titule %}Cadastro{% endblock %}
+
+{% block content %}
+    <link rel="stylesheet" href="{{url_for('static', filename='StyleCad.css')}}">
+
+    {% if error %}
+    <div class="error-message">{{ error }}</div>
+    {% endif %}
+    
+    <form action="{{ url_for('register') }}" method="POST">
+        <label>Nome:</label>
+        <input type="text" name="nomeForm" value="{{ form_data.nomeForm if form_data else '' }}"><br>
+        <label>Email:</label>
+        <input type="text" name="emailForm" value="{{ form_data.emailForm if form_data else '' }}"><br>
+        <label>Senha:</label>
+        <input type="password" name="senhaForm"><br>
+        <button type="submit">Cadastrar</button>
+        <button>type ="reset" >Limpar</button>
+    </form>
+
+{% endblock %}
