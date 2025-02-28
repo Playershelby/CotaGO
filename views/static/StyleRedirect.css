@@ -1,5 +1,7 @@
 html{
     background-color: #080606;
+    padding: 0;
+    margin: 0 auto;
 }
 h1{
     text-align: center;

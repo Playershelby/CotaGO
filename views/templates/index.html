@@ -4,18 +4,15 @@
 {% block content %}
     <link rel="stylesheet" href="{{ url_for('static', filename='Stylebase.css') }}">
 
-
-    
-    <div class="container_login">
+    <form action="/user/login" method="POST" class="container_login">
         <label>Nome</label>
-        <input type="nome" name="nome" id="email_login" placeholder="Seu Nome"><br>
+        <input type="text" name="nome" id="email_login" placeholder="Seu Nome" required><br>
         <label>Senha</label>
-        <input type="password" name="password" id="password_login" placeholder="Senha"><br>
-        <button type="submit" id="btn-login"><a href="/user/">Login</a></button>
-        <button type="submit" id="btn-cadastro"><a href="/register">register</a></button>
-    </div>
+        <input type="password" name="password" id="password_login" placeholder="Senha" required><br>
+        <button type="submit" id="btn-login">Login</button>
+        <button type="button" id="btn-cadastro" onclick="window.location.href='/register'">Register</button>
+    </form>
     <div class="container_img">
         <img src="{{ url_for('static', filename='img/logo.jpg') }}" alt="logo" width="500px" height="450px">
-
     </div>
 {% endblock %}

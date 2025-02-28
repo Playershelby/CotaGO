@@ -20,17 +20,17 @@ db.init_app(app)
 with app.app_context():
     db.create_all()
 
+@app.route('/process', methods=['GET'])
+def process():
+    return "Process completed successfully"
+
 app.add_url_rule('/', 'index', UserController.index)
 
-app.add_url_rule('/user', 'user_index', UserController.index)
+
 
 app.add_url_rule('/register', 'register', UserController.register, methods=['GET', 'POST'])
-
-
 # Registering the blueprint
 app.register_blueprint(user_bp, url_prefix='/user')
-
-
 
 if __name__ == '__main__':
     app.run(debug=True)
