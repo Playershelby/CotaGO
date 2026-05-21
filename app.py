@@ -1,36 +1,41 @@
-from flask import Flask, render_template, request, url_for, redirect 
+from dotenv import load_dotenv
+load_dotenv()
+
+from flask import Flask, render_template, url_for, flash
+from datetime import datetime
+from flask_login import LoginManager
 import os
-from controllers.user_controllers import user_bp
+from controllers.user_controllers import user_bp, auth_bp
 from config import config
-from controllers.user_controllers import UserController
-from models.user import db
-from markupsafe import escape
-import time
+from models.user import db, Usuario
 
 app = Flask(__name__, 
             template_folder=os.path.join('views', 'templates'),
-            static_folder=os.path.join('views', 'static'))
-
+            static_folder=os.path.join('views', 'static'))            
 app.config.from_object(config)
 app.secret_key = 'abc123'
-
-#Banco de Dados
 db.init_app(app)
+
+lm = LoginManager(app)
+lm.login_view = 'auth.login'
 
 with app.app_context():
     db.create_all()
 
-@app.route('/process', methods=['GET'])
-def process():
-    return "Process completed successfully"
+@lm.user_loader
+def load_user(user_id):
+    return db.session.query(Usuario).filter_by(id=user_id).first()
 
-app.add_url_rule('/', 'index', UserController.index)
+@app.route('/')
+def index():
+    #captura o horario atual.
+    agora = datetime.now().strftime("%H:%M:%S")
+    #Incluir o tempo na mensagem flash
+    flash(f'Ação realizada ás {agora}')
+    return render_template('index.html')
 
-
-
-app.add_url_rule('/register', 'register', UserController.register, methods=['GET', 'POST'])
-# Registering the blueprint
+app.register_blueprint(auth_bp, url_prefix='/auth')
 app.register_blueprint(user_bp, url_prefix='/user')
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(host='0.0.0.0', port=5000, debug=True)

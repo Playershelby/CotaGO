@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Configuração de Mark up{% endblock title %}
+
+{% block head %}
+{{super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='StyleSettingsMarkup.css') }}">
+{% endblock head %}
+{%block content%}
+{% block body %}
+
+<body>
+    <div class="box-Markup">
+        <h1>Configuração de Mark up</h1>
+        <form id="MarkForm" action="">
+            <label for="">Mark up</label>
+            <input type="text" name="markup" id="markup">
+            <button type="submit">Salvar</button>
+        </form>
+    </div>
+    <button id="btn-back" class="btn-back"><i class="bi bi-arrow-left"></i> Voltar</button>
+
+    {% block script %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const btnBack = document.getElementById('btn-back');
+            const destino = "{{ url_for('user.settings') }}";
+
+            btnBack.addEventListener('click', function (e) {
+                e.preventDefault();
+                window.location.href = destino;
+            });
+        });
+    </script>
+    {% endblock script %}
+</body>
+{%endblock body%}
+{%endblock content%}

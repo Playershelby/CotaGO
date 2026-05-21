@@ -1,0 +1,290 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+/* ========================================
+   PRODUTOS EM DESTAQUE - Estilo
+   ======================================== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    color: #ffffff;
+    background-color: #05050f;
+    /* Cor escura do fundo geral */
+}
+
+.produtos-container {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 30px;
+    position: relative;
+}
+
+.produtos-header {
+    margin-bottom: 30px;
+}
+
+.produtos-header h1 {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.produtos-header p {
+    font-size: 13px;
+    color: #9ca3af;
+    font-weight: 300;
+}
+
+.divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.05);
+    width: 100%;
+    margin-bottom: 40px;
+}
+
+.produtos-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+@media (max-width: 1200px) {
+    .produtos-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 900px) {
+    .produtos-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .produtos-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.produto-card {
+    background-color: #0c0c16;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    height: 100%;
+}
+
+.produto-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.avatar-wrapper {
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    overflow: hidden;
+    position: relative;
+}
+
+.avatar-bg-purple {
+    background-color: #6d28d9;
+}
+
+.avatar-bg-white {
+    background-color: #ffffff;
+}
+
+.avatar-bg-dark {
+    background-color: #1a1a2e;
+}
+
+.avatar-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.avatar-icon {
+    font-size: 32px;
+    color: white;
+}
+
+.produto-card h3 {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    letter-spacing: 0.5px;
+}
+
+.produto-card p {
+    font-size: 11px;
+    color: #9ca3af;
+    line-height: 1.6;
+    margin-bottom: 25px;
+    flex-grow: 1;
+}
+
+.card-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.btn-primary-purple {
+    width: 100%;
+    background-color: #7c3aed;
+    color: white;
+    border: none;
+    border-radius: 30px;
+    padding: 10px 15px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color 0.2s ease;
+}
+
+.btn-primary-purple:hover {
+    background-color: #6d28d9;
+}
+
+.btn-outline-white {
+    width: 100%;
+    background-color: transparent;
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 30px;
+    padding: 10px 15px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+
+.btn-outline-white:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: white;
+}
+
+.btn-back-absolute {
+    position: absolute;
+    top: -40px;
+    left: 30px;
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    transition: background 0.2s;
+}
+
+.btn-back-absolute:hover {
+    background: rgba(255, 255, 255, 0.2);
+    color: #e8e8e8;
+    text-align: center;
+    margin: 0 0 48px;
+    letter-spacing: 0.5px;
+}
+
+/* Botão Voltar */
+.btn-back {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    padding: 12px 24px;
+    background: #1a1a1a;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    text-decoration: none;
+    color: #c0c0c0;
+    font-size: 12pt;
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    z-index: 100;
+}
+
+.btn-back:hover {
+    background: #252525;
+    transform: translateX(-4px);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.btn-back:hover a {
+    color: #fff;
+}
+
+/* formulario Milheiro */
+#MilheiroForm {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+#MilheiroForm label {
+    font-size: 12pt;
+    color: #fff;
+}
+
+#MilheiroForm input {
+    padding: 10px;
+    width: 50%;
+    margin: 0 auto;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    font-size: 12pt;
+    color: #fff;
+    background: #1a1a1a;
+}
+
+#MilheiroForm button {
+    padding: 10px;
+    margin: 0 auto;
+    width: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    font-size: 12pt;
+    color: #fff;
+    background: #1a1a1a;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+#MilheiroForm button:hover {
+    background: #252525;
+    transform: translateX(-4px);
+    border-color: rgba(255, 255, 255, 0.2);
+}

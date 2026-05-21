@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block titule %}Relatórios e Histórico{% endblock %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='StyleDash.css') }}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='StyleRelatorios.css') }}">
+{% endblock head %}
+
+{% block content %}
+<div class="relatorio-container">
+    <div class="header-actions">
+        <a href="{{ url_for('user.pagamentos') }}" class="btn-back">
+            <i class="bi bi-arrow-left"></i> Voltar para Pagamentos
+        </a>
+        <h1 class="page-title">Relatórios e Histórico</h1>
+    </div>
+
+    <!-- Pagamentos Realizados -->
+    <div class="glass-panel">
+        <h2 class="panel-title"><i class="bi bi-wallet2"></i> Histórico de Recargas (Pagamentos)
+        </h2>
+        {% if pagamentos %}
+        <div style="overflow-x: auto;">
+            <table class="modern-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Data</th>
+                        <th>Descrição</th>
+                        <th>Valor</th>
+                        <th>Status</th>
+                        <th>Cartão Final</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in pagamentos %}
+                    <tr>
+                        <td class="col-id">#{{ p.id }}</td>
+                        <td>{{ p.data }}</td>
+                        <td>{{ p.description }}</td>
+                        <td class="col-valor">{{ p.valor }}</td>
+                        <td>
+                            {% if p.status == 'completed' %}
+                            <span class="badge badge-success">Concluído</span>
+                            {% else %}
+                            <span class="badge badge-pending">{{ p.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>**** {{ p.last4 if p.last4 else 'N/A' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state">Nenhum pagamento encontrado.</p>
+        {% endif %}
+    </div>
+
+    <!-- Cotações Solicitadas -->
+    <div class="glass-panel">
+        <h2 class="panel-title"><i class="bi bi-airplane"></i> Histórico de Cotações Solicitadas
+        </h2>
+        {% if cotacoes_por_mes %}
+        {% for mes, cotacoes in cotacoes_por_mes.items() %}
+        <h3 class="month-group-title">{{ mes }}</h3>
+        <div style="overflow-x: auto; margin-bottom: 30px;">
+            <table class="modern-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Data da Solicitação</th>
+                        <th>Rota</th>
+                        <th>Data Voo (Ida)</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in cotacoes %}
+                    <tr>
+                        <td class="col-id">#{{ c.id }}</td>
+                        <td>{{ c.data_solicitacao }}</td>
+                        <td><i class="bi bi-geo-alt icon-geo"></i> {{ c.rota }}</td>
+                        <td>{{ c.data_ida }}</td>
+                        <td>
+                            {% if c.status == 'pending' %}
+                            <span class="badge badge-pending">Pendente</span>
+                            {% elif c.status == 'accepted' %}
+                            <span class="badge badge-info">Em Análise</span>
+                            {% elif c.status == 'answered' %}
+                            <span class="badge badge-success">Respondida</span>
+                            {% else %}
+                            <span class="badge badge-default">{{ c.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endfor %}
+        {% else %}
+        <p class="empty-state">Nenhuma cotação solicitada encontrada.</p>
+        {% endif %}
+    </div>
+    <button class="btn-pdf" onclick="window.location.href = `{{ url_for('user.gerar_relatorio_csv') }}`">Gerar
+        CSV</button>
+</div>
+{% endblock content %}

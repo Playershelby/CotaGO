@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}Relatório do Cotador{% endblock %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='StyleDash.css') }}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='StyleRelatorios.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .charts-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+    .chart-panel {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        padding: 1.5rem;
+        backdrop-filter: blur(10px);
+    }
+    @media (max-width: 768px) {
+        .charts-container {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock head %}
+
+{% block content %}
+<div class="relatorio-container">
+    <div class="header-actions">
+        <a href="{{ url_for('user.dashboard') }}" class="btn-back">
+            <i class="bi bi-arrow-left"></i> Voltar para Dashboard
+        </a>
+        <h1 class="page-title">Relatório do Cotador</h1>
+    </div>
+
+    <!-- Gráficos -->
+    <div class="charts-container">
+        <div class="chart-panel glass-panel">
+            <h2 class="panel-title"><i class="bi bi-graph-up"></i> Rendimentos e Lucro (R$)</h2>
+            <canvas id="comissoesChart"></canvas>
+        </div>
+        <div class="chart-panel glass-panel">
+            <h2 class="panel-title"><i class="bi bi-pie-chart"></i> Status das Cotações</h2>
+            <canvas id="statusChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Cotações Atendidas -->
+    <div class="glass-panel">
+        <h2 class="panel-title"><i class="bi bi-check-circle"></i> Cotações Atendidas</h2>
+        {% if cotacoes_atendidas %}
+        <div style="overflow-x: auto;">
+            <table class="modern-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Data da Solicitação</th>
+                        <th>Cliente</th>
+                        <th>Rota</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in cotacoes_atendidas %}
+                    <tr>
+                        <td class="col-id">#{{ c.id }}</td>
+                        <td>{{ c.data_solicitacao }}</td>
+                        <td>{{ c.nome_cliente }}</td>
+                        <td><i class="bi bi-geo-alt icon-geo"></i> {{ c.rota }}</td>
+                        <td>
+                            {% if c.status == 'answered' %}
+                            <span class="badge badge-success">Respondida</span>
+                            {% elif c.status == 'pending' %}
+                            <span class="badge badge-pending">Pendente</span>
+                            {% else %}
+                            <span class="badge badge-default">{{ c.status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state">Nenhuma cotação atendida encontrada.</p>
+        {% endif %}
+    </div>
+
+    <!-- Cotações Pendentes -->
+    <div class="glass-panel">
+        <h2 class="panel-title"><i class="bi bi-hourglass-split"></i> Cotações Pendentes</h2>
+        {% if cotacoes_pendentes %}
+        <div style="overflow-x: auto;">
+            <table class="modern-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Data da Solicitação</th>
+                        <th>Cliente</th>
+                        <th>Rota</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in cotacoes_pendentes %}
+                    <tr>
+                        <td class="col-id">#{{ c.id }}</td>
+                        <td>{{ c.data_solicitacao }}</td>
+                        <td>{{ c.nome_cliente }}</td>
+                        <td><i class="bi bi-geo-alt icon-geo"></i> {{ c.rota }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state">Nenhuma cotação pendente encontrada.</p>
+        {% endif %}
+    </div>
+
+    <!-- Cotações Concluidas-->
+    <div class="glass-panel">
+        <h2 class="panel-title"><i class="bi bi-check2-all"></i> Cotações Concluídas</h2>
+        {% if cotacoes_concluidas %}
+        <div style="overflow-x: auto;">
+            <table class="modern-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Data da Solicitação</th>
+                        <th>Cliente</th>
+                        <th>Rota</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in cotacoes_concluidas %}
+                    <tr>
+                        <td class="col-id">#{{ c.id }}</td>
+                        <td>{{ c.data_solicitacao }}</td>
+                        <td>{{ c.nome_cliente }}</td>
+                        <td><i class="bi bi-geo-alt icon-geo"></i> {{ c.rota }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-state">Nenhuma cotação concluída encontrada.</p>
+        {% endif %}
+    </div>
+
+    <button class="btn-pdf" onclick="window.location.href = `{{ url_for('user.gerar_relatorio_csv') }}`">Gerar
+        CSV</button>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Dados do servidor
+        const labelsComissoes = JSON.parse('{{ labels_grafico_1 | tojson | safe }}');
+        const dataRendimentos = JSON.parse('{{ dados_rendimentos | tojson | safe }}');
+        const dataLucro = JSON.parse('{{ dados_lucro | tojson | safe }}');
+        const labelsStatus = JSON.parse('{{ labels_grafico_2 | tojson | safe }}');
+        const dataStatus = JSON.parse('{{ dados_grafico_2 | tojson | safe }}');
+
+        // Gráfico de Rendimentos e Lucro (Barra Agrupada)
+        const ctxComissoes = document.getElementById('comissoesChart').getContext('2d');
+        new Chart(ctxComissoes, {
+            type: 'bar',
+            data: {
+                labels: labelsComissoes.length ? labelsComissoes : ['Nenhum dado'],
+                datasets: [
+                    {
+                        label: 'Rendimentos (R$)',
+                        data: dataRendimentos.length ? dataRendimentos : [0],
+                        backgroundColor: 'rgba(75, 192, 192, 0.5)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Lucro/Comissão (R$)',
+                        data: dataLucro.length ? dataLucro : [0],
+                        backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: { color: '#e2e8f0' }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { color: '#cbd5e1' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    },
+                    x: {
+                        ticks: { color: '#cbd5e1' },
+                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                    }
+                }
+            }
+        });
+
+        // Gráfico de Status (Rosca)
+        const ctxStatus = document.getElementById('statusChart').getContext('2d');
+        new Chart(ctxStatus, {
+            type: 'doughnut',
+            data: {
+                labels: labelsStatus,
+                datasets: [{
+                    label: 'Quantidade',
+                    data: dataStatus,
+                    backgroundColor: [
+                        'rgba(75, 192, 192, 0.7)', // Atendidas
+                        'rgba(255, 206, 86, 0.7)'  // Pendentes
+                    ],
+                    borderColor: [
+                        'rgba(75, 192, 192, 1)',
+                        'rgba(255, 206, 86, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { color: '#e2e8f0' }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock content %}

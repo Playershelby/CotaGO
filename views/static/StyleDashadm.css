@@ -1,0 +1,205 @@
+:root {
+    --bg-primary: #000;
+    --bg-secondary: #1a1a1a;
+    --bg-tertiary: #252525;
+    --bg-elevated: #323232;
+    --bg-muted: #525252;
+    --text-primary: #fff;
+    --text-secondary: #e8e8e8;
+    --text-tertiary: #c0c0c0;
+    --text-muted: #9CA3AF;
+    --accent: #fff;
+    --success: #21ffb5;
+    --warning: #f5260b;
+    --info: #c0c0c0;
+    --border: rgba(255, 255, 255, 0.1);
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.5);
+    --transition-smooth: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-bounce: 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+.container_dash {
+    padding: 0 20px;
+    margin: 0 auto;
+}
+
+.nav-bar {
+    padding: 0 24px;
+    width: 100%;
+    height: 60px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border-subtle);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+}
+
+.contenerInfo {
+    padding: 0 20px;
+    font-size: 14pt;
+    color: var(--text-primary);
+    text-align: center;
+    display: flex;
+    align-items: center;
+}
+
+.perfil {
+    padding: 0 8px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    transition: border-color var(--transition-smooth);
+}
+
+.perfil:hover {
+    border-color: var(--text-tertiary);
+}
+
+.perfil img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+#PerfilName {
+    position: absolute;
+    top: 10px;
+    left: 95px;
+    font-size: 14pt;
+    margin: auto 16px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+/* Perfil Level */
+#PerfilLevel {
+    background-color: rgba(150, 150, 150, 0.4);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    position: absolute;
+    top: 25px;
+    left: 200px;
+    border: none;
+    border-radius: 2rem;
+    color: #fff;
+    font-size: 12pt;
+    font-weight: bold;
+}
+
+#icon_down {
+    position: absolute;
+    top: 15px;
+    left: 220px;
+    font-size: 12px;
+    margin: auto 8px;
+    cursor: pointer;
+    color: var(--text-tertiary);
+    transition: transform var(--transition-smooth), color var(--transition-smooth);
+}
+
+#icon_down:hover {
+    color: var(--text-primary);
+    transform: translateY(2px);
+}
+
+.links-nav {
+    padding: 12px 16px;
+    margin-top: 250px;
+    margin-left: -50px;
+    background: rgba(26, 26, 26, 0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 2rem;
+    box-shadow: var(--shadow-lg);
+    width: 200px;
+    animation: slideDown 0.3s cubic-bezier(0.4, 0, 0.4, 1) forwards;
+}
+
+.links-nav.visible {
+    display: block;
+}
+
+/* Posicionamento dos itens da Navbar (Lado Direito) */
+
+.nav-bar .absolute.right-0 {
+    position: absolute;
+    right: 0;
+    padding-right: 1.5rem;
+    display: flex;
+    align-items: center;
+    height: 100%;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.links-nav a {
+    display: block;
+    text-decoration: none;
+    color: var(--text-secondary);
+    font-size: 15px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all var(--transition-smooth);
+}
+
+.links-nav a:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-primary);
+    transform: translateX(4px);
+}
+
+.containerUser {
+    padding: 16px 24px;
+    margin-top: 80px;
+    width: 100%;
+    display: flex;
+    background: rgba(26, 26, 26, 0.6);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    transition: all var(--transition-smooth);
+}
+
+.containerUser:hover {
+    border-color: var(--border);
+    box-shadow: var(--shadow-md);
+}
+
+.text-boasVindas {
+    padding: 24px 0;
+    margin: 70px auto;
+    text-align: center;
+    font-size: 24pt;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text-secondary);
+}
+

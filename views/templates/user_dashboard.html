@@ -1,15 +1,891 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
+{% extends "base.html" %}
+{% block titule %}User Dashboard{% endblock %}
+
+{% block head %}
+{{super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='StyleDash.css') }}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+{% endblock head %}
+
+{% block content %}
+<script>
+    localStorage.setItem('last_dashboard', window.location.href);
+</script>
+{% block body %}
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{{ url_for('static', filename='Stylebase.css') }}">
-    <title>User Dashboard</title>
+    <div class="container_dash">
+        <div class="nav-bar">
+            <div class="contenerInfo">
+                <div class="perfil">
+                    {% if user.profile_pic %}
+                    <img src="{{ url_for('user.user_documents', filename=user.profile_pic) }}" alt="img">
+                    {% else %}
+                    <img src="{{ url_for('static', filename='img/Perfil.png') }}" alt="img">
+                    {% endif %}
+                </div>
+                <p id="PerfilName">{{ user.username }}</p>
+                <p id="PerfilLevel">
+                    <span id="LevelText">{{ user.level|default(1) }}</span>
+
+                </p>
+                <i id="icon_down"
+                    class="bi bi-caret-down-square ml-2 cursor-pointer transition-colors hover:text-white"></i>
+            </div>
+
+            <!-- Area Direita da Navbar -->
+            <div class="absolute right-0 pr-6 flex items-center h-full">
+                <!-- Saldo exibido na navbar (Lado Direito) -->
+                <a href="/user/settings/pagamentos" class="no-decoration">
+                    <div class="saldo">
+                        <i class="fas fa-wallet text-green-400 mr-2 text-sm"></i>
+                        <span class="text-white font-bold text-sm tracking-wide">R$ {{ "%.2f"|format(user.balance or 0)
+                            }}</span>
+                    </div>
+                </a>
+            </div>
+
+            <div class="links-nav" hidden>
+                <a href="/user/account">Minha Conta</a><br>
+                <a href="/user/settings">Configurações</a><br>
+                <a href="/auth/logout">Finalizar sessão</a><br>
+                <a href="/user/dashagencia">Modo Agencia</a>
+            </div>
+        </div>
+    </div>
 </head>
-<body>
-    <h1>Bem-vindo ao Painel do Usuário!</h1>
-    <p>Você está logado como: {{ session['user'] }}</p>
-    <a href="/settings">Configurações</a>
-    <a href="/">Sair</a>
-</body>
-</html>
+<main>
+    <div class="text-boasVindas">
+        <h1>Bem-vindo {{ user.username }}!</h1>
+    </div>
+
+    <!--Btn-Suporte-->
+    <div class="suporte-box">
+        <a class="support-btn" href="https://wa.me/5511999999999?text=Oi!%20Preciso%20de%20ajuda%20com%20a%20cotaGO."
+            target="_blank" rel="noopener" aria-label="Abrir suporte no WhatsApp">
+            <i class="bi bi-question-circle-fill"></i>
+        </a>
+    </div>
+
+    <!--Banner-ads-->
+    <div class="liquid-glass BanneerAnuncio mt-6 mb-8" style="padding: 0;">
+        <img src="{{ url_for('static', filename='img/banner_aviao.png') }}" alt="banner-ads"
+            class="w-full h-full object-cover">
+    </div>
+
+    <!-- Botão Fixo para abrir o Ranking -->
+    <button class="btn-toggle-ranking" onclick="toggleRanking()" id="btnRanking">
+        <i class="fas fa-chevron-left" id="iconRanking"></i>
+        <span class="vertical-text">RANKING</span>
+    </button>
+
+    <!-- Sidebar do Ranking -->
+    <div class="ranking-sidebar custom-scrollbar-thin" id="sidebarRanking">
+        <div class="text-center mb-6 relative">
+            <h2 class="text-2xl font-bold silver-gradient mb-2"><i class="fas fa-trophy mr-2"></i> Ranking Global</h2>
+            <p class="text-xs text-silver-500">Top 5 Melhores Cotadores</p>
+            <button onclick="toggleRanking()"
+                class="absolute top-0 right-0 text-silver-400 hover:text-white transition-colors"
+                style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <div class="flex flex-col gap-3">
+            {% for rank_user in top_users %}
+            {% if loop.index == 1 %}
+            <!-- Ranking Item 1 -->
+            <div class="ranking-item-card relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-yellow-400 to-yellow-600"></div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-medal ranking-medal"></i>
+                        <div class="flex flex-col">
+                            <span class="text-lg text-white font-bold">{{ rank_user.nick }}</span>
+                            <span class="text-xs text-green-400 font-bold uppercase tracking-wider">Nível {{
+                                rank_user.level|default(1) }}</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-sm font-bold text-silver-300">{{ rank_user.xp|default(0) }}</span>
+                        <span class="text-xs text-silver-500 block">XP Total</span>
+                    </div>
+                </div>
+            </div>
+            {% elif loop.index == 2 %}
+            <!-- Ranking Item 2 -->
+            <div class="ranking-item-card relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-gray-300 to-gray-500"></div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-medal ranking-medal silver"></i>
+                        <div class="flex flex-col">
+                            <span class="text-lg text-white font-bold">{{ rank_user.nick }}</span>
+                            <span class="text-xs text-green-400 font-bold uppercase tracking-wider">Nível {{
+                                rank_user.level|default(1) }}</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-sm font-bold text-silver-300">{{ rank_user.xp|default(0) }}</span>
+                        <span class="text-xs text-silver-500 block">XP Total</span>
+                    </div>
+                </div>
+            </div>
+            {% elif loop.index == 3 %}
+            <!-- Ranking Item 3 -->
+            <div class="ranking-item-card relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-amber-600 to-amber-900"></div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <i class="fas fa-medal ranking-medal bronze"></i>
+                        <div class="flex flex-col">
+                            <span class="text-lg text-white font-bold">{{ rank_user.nick }}</span>
+                            <span class="text-xs text-green-400 font-bold uppercase tracking-wider">Nível {{
+                                rank_user.level|default(1) }}</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-sm font-bold text-silver-300">{{ rank_user.xp|default(0) }}</span>
+                        <span class="text-xs text-silver-500 block">XP Total</span>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <!-- Ranking Item {{ loop.index }} -->
+            <div class="ranking-item-card">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <div
+                            style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); width: 2rem; height: 2rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #9CA3AF;">
+                            {{ loop.index }}</div>
+                        <div class="flex flex-col">
+                            <span class="text-base text-silver-200 font-medium">{{ rank_user.nick }}</span>
+                            <span class="text-xs text-green-400/80 font-bold uppercase tracking-wider">Nível {{
+                                rank_user.level|default(1) }}</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-sm font-bold text-silver-400">{{ rank_user.xp|default(0) }}</span>
+                        <span class="text-xs text-silver-600 block">XP Total</span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+
+            {% if not top_users %}
+            <p class="text-center text-silver-500 mt-4">Nenhum ranking disponível no momento.</p>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <!--inbox-cotacao-->
+    <div class="mt-6" id="inbox-cotacoes">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold silver-gradient mb-4"><i class="fas fa-inbox mr-2"></i> Caixa de Cotações</h2>
+            {% if pending_quotes %}
+            <span class="badge-novas">{{ pending_quotes|length }} Novas</span>
+            {% endif %}
+        </div>
+
+        <div
+            class="bg-black rounded-lg border border-gray-800 shadow-lg max-h-[600px] overflow-y-auto custom-scrollbar-thin">
+            {% if pending_quotes %}
+            <div id="inbox-list" class="flex flex-col">
+                {% for cot in pending_quotes %}
+                <!-- Inbox Item -->
+                <div id="card-{{ cot.id }}"
+                    class="border-b border-white/5 hover:bg-white/10 transition-all duration-300 relative group">
+                    <!-- Glow effect on hover -->
+                    <div
+                        class="absolute inset-0 bg-gradient-to-r from-indigo-500/0 via-indigo-500/10 to-purple-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-500">
+                    </div>
+
+                    <div class="flex items-center justify-between p-5 relative z-10">
+                        <div class="flex items-center gap-5 flex-1">
+                            <div
+                                class="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20 text-white font-bold text-xl">
+                                {{ cot.agencia.username[0]|upper }}
+                            </div>
+                            <div class="flex flex-col min-w-[150px]">
+                                <span class="font-bold text-white text-lg">{{ cot.agencia.username }}</span>
+                                <span class="text-xs text-indigo-300">{{ cot.created_at.strftime('%d/%m/%Y %H:%M')
+                                    }}</span>
+                            </div>
+                            <div class="flex flex-col flex-1 pl-6 border-l border-white/10">
+                                <span class="font-bold text-white text-xl tracking-wide">{{ cot.origem }} <i
+                                        class="fas fa-plane text-indigo-400 mx-3 opacity-70"></i> {{ cot.destino
+                                    }}</span>
+                                <span class="text-sm text-silver-300 mt-1"><i class="far fa-calendar-alt mr-1"></i> Ida:
+                                    {{ cot.data_ida.strftime('%d/%m/%Y') }} &nbsp;|&nbsp; <i
+                                        class="fas fa-users mr-1"></i> Pax: {{ cot.adultos }} Adulto(s), {{ cot.criancas }} Criança(s), {{ cot.bebes }} Bebê(s) &nbsp;|&nbsp; <i
+                                        class="fas fa-couch mr-1"></i> {{ cot.classe }}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            {% if cot.consolidadoras %}
+                            <span
+                                class="bg-indigo-900/40 text-indigo-200 border border-indigo-700/50 px-3 py-1 rounded-full text-xs hidden md:inline-flex items-center backdrop-blur-sm"><i
+                                    class="fas fa-filter mr-1"></i> {{ cot.consolidadoras[:20] }}{% if
+                                cot.consolidadoras|length > 20 %}...{% endif %}</span>
+                            {% endif %}
+                        </div>
+                        <div class="flex items-center gap-3">
+                            {% if cot.id in session.get('accepted_quotes', []) %}
+                            <button onclick="event.stopPropagation(); openQuoteModal('{{ cot.id }}')"
+                                class="btn-aceitar">
+                                <i class="fas fa-check mr-1"></i>Aceitar
+                            </button>
+                            <button onclick="event.stopPropagation(); desistirCotacao('{{ cot.id }}')"
+                                class="btn-recusar">
+                                <i class="fas fa-times mr-1"></i>Recusar
+                            </button>
+                            {% else %}
+                            <button id="btn-aceitar-{{ cot.id }}"
+                                onclick="event.stopPropagation(); console.log('Clicou Aceitar'); aceitarCotacao('{{ cot.id }}')"
+                                class="btn-aceitar relative z-20 cursor-pointer">
+                                <i class="fas fa-check mr-1"></i>Aceitar
+                            </button>
+                            <button id="btn-recusar-{{ cot.id }}"
+                                onclick="event.stopPropagation(); console.log('Clicou Recusar'); recusarCotacao('{{ cot.id }}')"
+                                class="btn-recusar relative z-20 cursor-pointer">
+                                <i class="fas fa-times mr-1"></i>Recusar
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="p-16 text-center flex flex-col items-center justify-center">
+                <div
+                    class="w-24 h-24 bg-gray-900 rounded-full flex items-center justify-center mb-6 border border-gray-800 shadow-inner">
+                    <i class="fas fa-inbox text-5xl text-gray-700"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-2">Caixa de entrada vazia</h3>
+                <p class="text-silver-400">Nenhuma solicitação de cotação pendente no momento.</p>
+                <p class="text-silver-500 text-sm mt-2">Quando uma agência solicitar cotações, elas aparecerão aqui.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Destinos Populares -->
+    <div class="mt-12">
+        <h2 class="font-bold-mb-6-silver-gradient">Destinos em Alta</h2>
+
+        <div class="grid">
+            <div class="group-relative">
+                <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/b9ea6b07-6585-4749-965e-e5faec44c296.png"
+                    alt="Vista aérea da cidade de Nova York com arranha-céus icônicos e rio Hudson ao entardecer"
+                    class="w-full-h-48">
+                <div class="absolute">
+                    <h3 class="font-bold text-lg">Nova York</h3>
+                    <p class="text-silver-300 text-lg">A partir de R$ 2.299</p>
+                </div>
+            </div>
+            <div class="group-relative">
+                <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/7f862ef2-9cfe-486d-8fb5-0fc28624d99f.png"
+                    alt="Torre Eiffel iluminada contra o céu noturno de Paris com luzes douradas" class="w-full-h-48">
+                <div class="absolute"></div>
+                <div class="absolute-bottom-4">
+                    <h3 class="font-bold text-lg">Paris</h3>
+                    <p class="text-silver-300 text-lg">A partir de R$ 2.899</p>
+                </div>
+            </div>
+
+            <div class="group-relative">
+                <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/a023b62a-6e92-418f-b8dc-b9f7adf79285.png"
+                    alt="Praia tropical com águas cristalinas e coqueiros no Caribe sob céu azul" class="w-full-h-48">
+                <div class="absolute">
+                    <h3 class="font-bold text-lg">Caribe</h3>
+                    <p class="text-silver-300 text-lg">A partir de R$ 1.999</p>
+                </div>
+            </div>
+            <div class="group-relative">
+                <img src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/ef3e877b-b252-4f43-9cbb-5571919b0346.png"
+                    alt="Vista do Monte Fuji com templo tradicional japonês e cerejeiras em flor na primavera"
+                    class="w-full-h-48">
+                <div class="absolute"></div>
+                <div class="absolute-bottom-4">
+                    <h3 class="font-bold text-lg">Japão</h3>
+                    <p class="text-silver-300 text-lg">A partir de R$ 3.499</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modais movidos -->
+    <div id="modals-container">
+        {% if pending_quotes %}
+        {% for cot in pending_quotes %}
+        <!-- Backdrop (Blur + Dark) -->
+        <div id="modal-backdrop-{{ cot.id }}"
+            class="fixed inset-0 z-[40] hidden opacity-0 transition-opacity duration-300 bg-black/60 backdrop-blur-md"
+            onclick="closeQuoteModal('{{ cot.id }}')"></div>
+
+        <!-- Modal Popup (Glassmorphism) -->
+        <div id="modal-{{ cot.id }}"
+            class="fixed inset-0 z-[50] hidden opacity-0 transition-opacity duration-300 flex items-start justify-center p-4 sm:pt-10 overflow-y-auto pointer-events-none">
+
+            <!-- Modal Content (Glassmorphism) -->
+            <div class="relative w-full max-w-5xl max-h-[85vh] flex flex-col bg-white/5 backdrop-blur-xl border border-white/20 shadow-[0_8px_32px_0_rgba(31,38,135,0.37)] transform scale-95 transition-transform duration-300 rounded-2rem pointer-events-auto overflow-hidden"
+                id="modal-content-{{ cot.id }}">
+
+                <!-- Header -->
+                <div
+                    class="px-6 py-4 border-b border-white/10 flex justify-between items-center bg-gradient-to-r from-white/5 to-transparent">
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg text-white font-bold">
+                            {{ cot.agencia.username[0]|upper }}
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-white tracking-wide">Cotação: {{ cot.origem }}
+                                <i class="fas fa-arrow-right text-indigo-400 text-sm mx-1"></i> {{
+                                cot.destino }}
+                            </h3>
+                            <p class="text-xs text-indigo-300">Solicitado por {{ cot.agencia.username }} em
+                                {{ cot.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeQuoteModal('{{ cot.id }}')"
+                        class="text-white/50 hover:text-white transition-colors bg-white/5 hover:bg-white/10 rounded-full w-8 h-8 flex items-center justify-center">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <div class="p-6 flex-1 min-h-0 overflow-y-auto custom-scrollbar-thin-light">
+                    <!-- Request Details -->
+                    <div class="bg-black/20 rounded-xl border border-white/5 p-5 mb-6 shadow-inner">
+                        <h4 class="text-indigo-300 font-bold mb-4 flex items-center text-xl"><i
+                                class="fas fa-list-ul mr-2"></i> Detalhes do Pedido</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-base text-silver-300">
+                            {% set ns = namespace(bagagens='(Não informado)', flex_ida='', flex_volta='',
+                            origem_volta='', destino_volta='') %}
+                            {% set obs_real = cot.observacao|default('', true)|string %}
+
+                            {% if '[Detalhes Adicionais:' in obs_real %}
+                            {% set parts = obs_real.split('[Detalhes Adicionais: ') %}
+                            {% set obs_real = parts[0]|trim %}
+                            {% set str_detalhes = parts[1].replace(']', '') %}
+                            {% for item in str_detalhes.split(' | ') %}
+                            {% if 'Bagagens:' in item %}{% set ns.bagagens = item.split('Bagagens: ')[1]|trim %}{% endif
+                            %}
+                            {% if 'Origem (Volta):' in item %}{% set ns.origem_volta = item.split('Origem (Volta):
+                            ')[1]|trim %}{% endif %}
+                            {% if 'Destino (Volta):' in item %}{% set ns.destino_volta = item.split('Destino (Volta):
+                            ')[1]|trim %}{% endif %}
+                            {% if 'Flex. Ida:' in item %}{% set ns.flex_ida = item.split('Flex. Ida: ')[1]|trim %}{%
+                            endif %}
+                            {% if 'Flex. Volta:' in item %}{% set ns.flex_volta = item.split('Flex. Volta: ')[1]|trim
+                            %}{% endif %}
+                            {% endfor %}
+                            {% endif %}
+
+                            <div>
+                                <p class="text-white/50 mb-2 text-sm uppercase tracking-wider">Rotas e Datas</p>
+
+                                <!-- Ida -->
+                                <div class="mb-3">
+                                    <p class="font-medium text-white flex items-center">
+                                        <i class="far fa-calendar-alt text-indigo-400 w-5"></i> Ida: {{
+                                        cot.data_ida.strftime('%d/%m/%Y') }}
+                                        {% if ns.flex_ida %}<span
+                                            class="text-[10px] text-yellow-400 bg-yellow-400/10 px-1.5 py-0.5 rounded ml-2">±{{
+                                            ns.flex_ida }}</span>{% endif %}
+                                    </p>
+                                    <p class="text-xs text-silver-400 ml-5 mt-1 flex items-center">
+                                        {{ cot.origem }} <i
+                                            class="fas fa-plane text-indigo-500/50 mx-2 text-[10px]"></i> {{ cot.destino
+                                        }}
+                                    </p>
+                                </div>
+
+                                <!-- Volta -->
+                                {% if cot.data_volta %}
+                                <div class="mb-1">
+                                    <p class="font-medium text-white flex items-center">
+                                        <i class="far fa-calendar-check text-indigo-400 w-5"></i> Volta: {{
+                                        cot.data_volta.strftime('%d/%m/%Y') }}
+                                        {% if ns.flex_volta %}<span
+                                            class="text-[10px] text-yellow-400 bg-yellow-400/10 px-1.5 py-0.5 rounded ml-2">±{{
+                                            ns.flex_volta }}</span>{% endif %}
+                                    </p>
+                                    <p class="text-xs text-silver-400 ml-5 mt-1 flex items-center">
+                                        {{ ns.origem_volta or cot.destino }} <i
+                                            class="fas fa-plane text-indigo-500/50 mx-2 text-[10px]"></i> {{
+                                        ns.destino_volta or cot.origem }}
+                                    </p>
+                                </div>
+                                {% else %}
+                                <p class="font-medium text-white mt-1"><i
+                                        class="fas fa-plane-arrival text-indigo-400 w-5"></i> Somente Ida
+                                </p>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <p class="text-white/50 mb-1 text-sm uppercase tracking-wider">Passageiros & Bagagem
+                                </p>
+                                <p class="font-medium text-white"><i class="fas fa-users text-indigo-400 w-5"></i> 
+                                    {% set pax_list = [] %}
+                                    {% if cot.adultos and cot.adultos > 0 %}{% set _ = pax_list.append(cot.adultos|string ~ ' Adulto(s)') %}{% endif %}
+                                    {% if cot.criancas and cot.criancas > 0 %}{% set _ = pax_list.append(cot.criancas|string ~ ' Criança(s)') %}{% endif %}
+                                    {% if cot.bebes and cot.bebes > 0 %}{% set _ = pax_list.append(cot.bebes|string ~ ' Bebê(s)') %}{% endif %}
+                                    {{ pax_list | join(', ') }}
+                                </p>
+                                <p class="font-medium text-white mt-1"><i class="fas fa-couch text-indigo-400 w-5"></i>
+                                    {{ cot.classe }}</p>
+                                <p class="font-medium text-white mt-1"><i
+                                        class="fas fa-suitcase-rolling text-indigo-400 w-5"></i> 
+                                    {% set bag = cot.bagagens or ns.bagagens %}
+                                    {% if bag == 'Todas as opções' %}
+                                        Bagagens despachadas, Sem bagagem despachada, Bagagem de mão
+                                    {% else %}
+                                        {{ bag }}
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div>
+                                <p class="text-white/50 mb-1 text-sm uppercase tracking-wider">Preferencia
+                                </p>
+                                <p class="font-medium text-yellow-400"><i class="fas fa-star text-yellow-500 w-5"></i>
+                                    {% set air = (cot.consolidadoras or '')|replace('Todas,', '')|replace(',Todas', '')|replace('Todas', '')|trim(', ') %}
+                                    {{ air if air else 'Livre' }}</p>
+                            </div>
+                            {% if obs_real %}
+                            <div class="md:col-span-3 bg-indigo-900/20 border border-indigo-500/20 p-4 rounded-lg mt-2">
+                                <p class="text-white/50 mb-2 text-sm uppercase tracking-wider"><i
+                                        class="fas fa-info-circle text-indigo-400 mr-2"></i> Detalhes Adicionais e
+                                    Observações</p>
+                                <p class="text-white text-lg italic relative pl-6 pr-6 py-1 whitespace-pre-line">
+                                    <span
+                                        class="absolute left-0 top-0 text-indigo-500/50 text-2xl leading-none">"</span>
+                                    {{ obs_real }}
+                                    <span
+                                        class="text-indigo-500/50 text-2xl leading-none absolute -bottom-2 ml-2">"</span>
+                                </p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Response Form -->
+                    <h4 class="font-bold text-white mb-4 text-xl flex items-center drop-shadow-md"><i
+                            class="fas fa-reply-all text-green-400 mr-3 text-2xl"></i> Elaborar Resposta
+                    </h4>
+                    <form action="{{ url_for('user.responder_cotacao', cotacao_id=cot.id) }}" method="POST"
+                        enctype="multipart/form-data" id="form-quote-{{ cot.id }}"
+                        class="bg-white/5 rounded-2xl border border-white/10 p-6 shadow-[inset_0_2px_15px_rgba(0,0,0,0.2)]">
+                        <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                            <!-- Coluna 1 -->
+                            <div class="flex flex-col gap-5 lg:col-span-3">
+                                <!--Campo de OBS-->
+                                <div>
+                                    <label class="block text-sm font-bold text-white/80 mb-2 uppercase tracking-wide">
+                                        <i class="fas fa-comment-alt text-indigo-400 mr-2"></i>Observação da Cotação
+                                        (Opcional):
+                                    </label>
+                                    <select name="obs_cotacao"
+                                        class="w-full px-4 py-3 rounded-lg bg-black/20 border border-white/10 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent backdrop-blur-sm text-sm transition-all">
+                                        <option value="Não consegui cotar em todas as Companhias">Não consegui cotar em
+                                            todas
+                                            as Companhias</option>
+                                        <option value="Só coseguir em datas proximos">
+                                            Só coseguir em datas proximos</option>
+                                        <option value="Companhias recusaram o trecho ou assentos">Companhias recusaram o
+                                            trecho ou assentos</option>
+                                    </select>
+                                </div>
+
+                                <!--Destinos de IDA-->
+                                <div>
+                                    <label class="block text-sm font-bold text-white/80 mb-2 uppercase tracking-wide">
+                                        <i class="fas fa-plane-departure text-blue-400 mr-2"></i>Destinos de IDA <span
+                                            class="text-xs text-white/50 normal-case">({{ cot.destino_ida_ida }})</span>
+                                    </label>
+                                    <input type="checkbox" name="destino_ida_ida" value="{{ cot.destino_ida_ida }}"
+                                        class="w-full px-4 py-3 rounded-lg bg-black/20 border border-white/10 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent backdrop-blur-sm text-sm transition-all">
+                                </div>
+
+                                <!--Destinos de VOLTA-->
+                                <div>
+                                    <label class="block text-sm font-bold text-white/80 mb-2 uppercase tracking-wide">
+                                        <i class="fas fa-plane-arrival text-green-400 mr-2"></i>Destinos de VOLTA <span
+                                            class="text-xs text-white/50 normal-case">({{ cot.destino_ida_volta
+                                            }})</span>
+                                    </label>
+                                    <input type="checkbox" name="destino_ida_volta" value="{{ cot.destino_ida_volta }}"
+                                        class="w-full px-4 py-3 rounded-lg bg-black/20 border border-white/10 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent backdrop-blur-sm text-sm transition-all">
+                                </div>
+
+                                <!--Milheiros-->
+                                <div>
+                                    <label class="block text-sm font-bold text-white/80 mb-3 uppercase tracking-wide">
+                                        <i class="fas fa-coins text-yellow-400 mr-2"></i>Possui Milheiros?
+                                    </label>
+                                    <div class="flex gap-4">
+                                        <label
+                                            class="flex items-center gap-2 cursor-pointer bg-black/40 border border-white/20 px-4 py-2.5 rounded-lg hover:bg-white/10 transition-colors shadow-inner backdrop-blur-sm">
+                                            <input type="radio" name="milheiros" value="True"
+                                                class="w-4 h-4 text-indigo-500 border-white/20 rounded focus:ring-indigo-500 bg-black/50">
+                                            <span class="text-white font-medium text-sm">Sim</span>
+                                        </label>
+                                        <label
+                                            class="flex items-center gap-2 cursor-pointer bg-black/40 border border-white/20 px-4 py-2.5 rounded-lg hover:bg-white/10 transition-colors shadow-inner backdrop-blur-sm">
+                                            <input type="radio" name="milheiros" value="False"
+                                                class="w-4 h-4 text-indigo-500 border-white/20 rounded focus:ring-indigo-500 bg-black/50"
+                                                checked>
+                                            <span class="text-white font-medium text-sm">Não</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!--Valor do milheiro-->
+                            <div class="flex flex-col gap-2">
+                                <label class="block text-sm font-bold text-white/80 mb-2 uppercase tracking-wide">
+                                    <i class="fas fa-coins text-yellow-400 mr-2"></i>Valor do Milheiro
+                                </label>
+                                <input type="number" name="valor_milheiro" value="{{ cot.valor_milheiro }}"
+                                    class="w-full px-4 py-3 rounded-lg bg-black/20 border border-white/10 text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent backdrop-blur-sm text-sm transition-all">
+                            </div>
+
+                            <!-- Coluna 2 -->
+                            <div class="flex flex-col gap-5 lg:col-span-2">
+                                <!--Companhia Cotadas-->
+                                <div>
+                                    <label class="block text-sm font-bold text-white/80 mb-2 uppercase tracking-wide">
+                                        <i class="fas fa-building text-purple-400 mr-2"></i>Companhias Utilizadas <span
+                                            class="text-xs text-white/50 normal-case">({{ cot.companhia_cotada
+                                            }})</span>
+                                    </label>
+                                    <div class="airline-options-container bg-black/20 p-4 rounded-xl border border-white/10 shadow-inner"
+                                        style="max-height: 230px; overflow-y: auto;">
+                                        <!-- Todas -->
+                                        <label class="airline-option-label !mb-2">
+                                            <input type="checkbox" name="consolidadoras" value="Todas"
+                                                class="circular-checkbox">
+                                            <div class="airline-globe-wrapper">
+                                                <i class="fas fa-globe airline-globe-icon"></i>
+                                            </div>
+                                            <span class="airline-option-name">Todas</span>
+                                        </label>
+
+                                        <!-- American Airlines -->
+                                        <label class="airline-option-label !mb-2">
+                                            <input type="checkbox" name="consolidadoras" value="American Airlines"
+                                                class="circular-checkbox">
+                                            <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/American Airlines.png') }}"
+                                                alt="American Airlines" class="airline-option-icon"
+                                                style="width: 40px; height: 40px; border-radius: 50%; object-fit: contain; background: white; padding: 2px;">
+                                            <span class="airline-option-name" style="margin-left: 10px;">American
+                                                Airlines</span>
+                                        </label>
+
+                                        <!-- Azul Interlines -->
+                                        <label class="airline-option-label !mb-2">
+                                            <input type="checkbox" name="consolidadoras" value="Azul Interlines"
+                                                class="circular-checkbox">
+                                            <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/Azul_airlanes_logo.png') }}"
+                                                alt="Azul Interlines" class="airline-option-icon"
+                                                style="width: 40px; height: 40px; border-radius: 50%; object-fit: contain; background: white; padding: 2px;">
+                                            <span class="airline-option-name" style="margin-left: 10px;">Azul
+                                                Interlines</span>
+                                        </label>
+
+                                        <!-- Azul -->
+                                        <label class="airline-option-label !mb-2">
+                                            <input type="checkbox" name="consolidadoras" value="Azul"
+                                                class="circular-checkbox">
+                                            <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/Azul_Brazilian_Airlines-Logo.png') }}"
+                                                alt="Azul" class="airline-option-icon"
+                                                style="width: 40px; height: 40px; border-radius: 50%; object-fit: contain; background: white; padding: 2px;">
+                                            <span class="airline-option-name" style="margin-left: 10px;">Azul</span>
+                                        </label>
+
+                                        <!-- Ibéria -->
+                                        <label class="airline-option-label !mb-2">
+                                            <input type="checkbox" name="consolidadoras" value="Ibéria"
+                                                class="circular-checkbox">
+                                            <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/Iberia_airlines-Logo.png') }}"
+                                                alt="Ibéria" class="airline-option-icon"
+                                                style="width: 40px; height: 40px; border-radius: 50%; object-fit: contain; background: white; padding: 2px;">
+                                            <span class="airline-option-name" style="margin-left: 10px;">Ibéria</span>
+                                        </label>
+
+                                        <!-- Latam -->
+                                        <label class="airline-option-label !mb-2">
+                                            <input type="checkbox" name="consolidadoras" value="Latam"
+                                                class="circular-checkbox">
+                                            <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/Latam-logo.png') }}"
+                                                alt="Latam" class="airline-option-icon"
+                                                style="width: 40px; height: 40px; border-radius: 50%; object-fit: contain; background: white; padding: 2px;">
+                                            <span class="airline-option-name" style="margin-left: 10px;">Latam</span>
+                                        </label>
+
+                                        <!-- Smiles -->
+                                        <label class="airline-option-label !mb-2">
+                                            <input type="checkbox" name="consolidadoras" value="Smiles"
+                                                class="circular-checkbox">
+                                            <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/Gol_Smiles_logo.png') }}"
+                                                alt="Smiles"
+                                                style="width: 40px; height: 40px; border-radius: 50%; object-fit: contain; background: white; padding: 2px;">
+                                            <span class="airline-option-name" style="margin-left: 10px;">Smiles</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!--Valor Base Cobrado -->
+                                <div>
+                                    <label class="block text-sm font-bold text-white/80 mb-2 uppercase tracking-wide">
+                                        <i class="fas fa-money-bill-wave text-green-400 mr-2"></i>Valor Base Cobrado
+                                        (R$):
+                                    </label>
+                                    <div class="relative">
+                                        <div
+                                            class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                            <span class="text-green-400 font-bold">R$</span>
+                                        </div>
+                                        <input type="number" step="0.01" name="valor_base" required placeholder="0.00"
+                                            class="glass-input w-full rounded-xl pl-12 pr-4 py-4 text-xl font-medium">
+                                    </div>
+                                    <div
+                                        class="mt-3 flex items-start gap-2 bg-blue-900/20 border border-blue-500/30 rounded-lg p-3">
+                                        <i class="fas fa-stopwatch text-blue-400 mt-0.5"></i>
+                                        <p class="text-xs text-blue-200 leading-relaxed">Respostas em menos de 30 min
+                                            recebem acréscimo automático de urgência no valor final.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="md:col-span-2 mt-4 pt-6 border-t border-white/10 flex flex-col gap-3">
+                            <button type="button" onclick="openUploadModal('{{ cot.id }}')"
+                                class="btn-Scoto w-full relative overflow-hidden group">
+                                <span
+                                    class="absolute inset-0 bg-white/20 transform -translate-x-full rotate-45 group-hover:animate-[shine_1.5s_ease-in-out_infinite]"></span>
+                                <i class="fas fa-camera"></i> Anexar Comprovante das cotações realizadas e Enviar
+                            </button>
+
+                            <div class="flex justify-center mt-[25px]">
+                                <button type="button" onclick="cancelarCotacaoAceita('{{ cot.id }}')"
+                                    class="px-8 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 font-bold text-sm hover:bg-red-500/20 transition-all duration-300">
+                                    <i class="fas fa-times-circle mr-2"></i>Desistir da Cotação
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+    </div>
+
+    <!-- Upload Modal (Sub-Modal) -->
+    <div id="modal-upload-{{ cot.id }}"
+        class="fixed inset-0 z-[60] hidden opacity-0 transition-opacity duration-300 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-md" onclick="closeUploadModal('{{ cot.id }}')"></div>
+        <div class="relative w-full max-w-sm bg-white/10 backdrop-blur-xl border border-white/20 shadow-[0_8px_32px_0_rgba(31,38,135,0.37)] p-8 transform scale-95 transition-transform duration-300 text-center rounded-2rem"
+            id="modal-upload-content-{{ cot.id }}">
+
+            <!-- Ícone Ilustrativo Central -->
+            <div class="mx-auto w-20 h-20 mb-6 relative group">
+                <div
+                    class="absolute inset-0 bg-indigo-500 blur-xl opacity-40 group-hover:opacity-70 transition-opacity duration-500 rounded-full">
+                </div>
+                <div
+                    class="relative flex items-center justify-center w-full h-full bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full shadow-[inset_0_-2px_10px_rgba(0,0,0,0.4)] border border-white/30 text-white text-3xl">
+                    <i class="fas fa-cloud-upload-alt group-hover:-translate-y-1 transition-transform duration-500"></i>
+                </div>
+            </div>
+
+            <h3
+                class="text-2xl font-bold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-blue-200 via-indigo-300 to-purple-300 mb-2">
+                Anexar Comprovante</h3>
+            <p class="text-white/60 text-sm mb-8 px-2 font-light">Adicione os prints (ou PDFs) com os resultados da
+                pesquisa.</p>
+
+            <div class="relative group cursor-pointer mb-8">
+                <div
+                    class="absolute -inset-0.5 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-2xl blur opacity-30 group-hover:opacity-100 transition duration-500">
+                </div>
+                <div
+                    class="relative bg-black/40 border border-white/10 rounded-2xl p-2 transition-all group-hover:bg-black/50">
+                    <input type="file" name="anexos" multiple required form="form-quote-{{ cot.id }}"
+                        class="w-full text-white/70 file:cursor-pointer file:mr-4 file:py-3 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-white/10 file:text-white file:transition-all file:hover:bg-white/20 hover:text-white form-control focus:outline-none">
+                </div>
+            </div>
+
+            <div class="flex justify-center gap-3">
+                <button type="button" onclick="closeUploadModal('{{ cot.id }}')"
+                    class="w-full py-3.5 rounded-2xl bg-white/5 border border-white/10 text-white/80 font-bold hover:bg-white/10 hover:text-white transition-all duration-300">Cancelar</button>
+                <button type="submit" form="form-quote-{{ cot.id }}"
+                    class="btn-Scoto w-full relative overflow-hidden group">
+                    <span
+                        class="absolute inset-0 bg-white/20 transform -translate-x-full rotate-45 group-hover:animate-[shine_1.5s_ease-in-out_infinite]"></span>
+                    <i class="fas fa-paper-plane"></i> Finalizar Envio
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+    </div>
+
+    <!-- Sistema de Experiência -->
+    {% set current_xp = user.xp|default(0) %}
+    {% set level = user.level|default(1) %}
+    {% set xp_progress = current_xp % 100 %}
+    <div class="xp-container" id="xp-container" style="margin-bottom: 30px; --progress: {{ xp_progress }}%;">
+        <div class="flex justify-between items-center mb-2">
+            <span class="text-sm font-bold uppercase tracking-wider text-indigo-300" id="xp-level-text">Nível {{ level
+                }}</span>
+            <span class="text-xs text-white/50" id="xp-total-text">{{ user.xp }} XP Total</span>
+        </div>
+        <div class="xp-bar" title="Ganhe estrelas nas avaliações para subir de nível!">
+            <div class="xp-bar-fill" id="xp-bar-fill" style="width: var(--progress);"></div>
+        </div>
+        <div class="flex justify-between mt-2">
+            <div class="xp-text" id="xp-text"><span>{{ xp_progress }}</span> / 100 XP para o nível {{ level + 1 }}</div>
+            <div class="text-xs text-silver-500 italic">Cada estrela vale 1 XP</div>
+        </div>
+    </div>
+    <!-- Sistema de checkin-diario-->
+    <div class="container-checkin-diario">
+        <h2 class="text-2xl font-bold silver-gradient mb-4" style="text-align: center; margin-bottom: 30px;">Resgate seu
+            Ticket Diário</h2>
+        <div class="chekin-timeline">
+            <div class="checkin-item">
+                <div class="checkin-day">1</div>
+                <div class="checkin-date"></div>
+                <div class="checkin-info"></div>
+                <div class="checkin-reward-container">
+                    <img class="checkin-reward-image"
+                        src="{{ url_for('static', filename='img/icon_tickets/bilhete-de-voo.png') }}"
+                        alt="ticket comum">
+                </div>
+                <button id="checkin-day-1" class="checkin-btn">Check-in</button>
+            </div>
+            <div class="checkin-item">
+                <div class="checkin-day">2</div>
+                <div class="checkin-date"></div>
+                <div class="checkin-info">5 xp</div>
+                <div class="checkin-reward-container">
+                    <img class="checkin-reward-image"
+                        src="{{ url_for('static', filename='img/icon_tickets/bilhete-de-voo.png') }}"
+                        alt="ticket comum">
+                </div>
+                <button id="checkin-day-2" class="checkin-btn">Check-in</button>
+            </div>
+            <div class="checkin-item">
+                <div class="checkin-day">3</div>
+                <div class="checkin-date"></div>
+                <div class="checkin-info">5 xp</div>
+                <div class="checkin-reward-container">
+                    <img class="checkin-reward-image"
+                        src="{{ url_for('static', filename='img/icon_tickets/bilhete-de-voo.png') }}"
+                        alt="ticket comum">
+                </div>
+                <button id="checkin-day-3" class="checkin-btn">Check-in</button>
+            </div>
+            <div class="checkin-item">
+                <div class="checkin-day">4</div>
+                <div class="checkin-date"></div>
+                <div class="checkin-info">5 xp</div>
+                <div class="checkin-reward-container">
+                    <img class="checkin-reward-image"
+                        src="{{ url_for('static', filename='img/icon_tickets/bilhete-de-voo.png') }}"
+                        alt="ticket comum">
+                </div>
+                <button id="checkin-day-4" class="checkin-btn">Check-in</button>
+            </div>
+            <div class="checkin-item">
+                <div class="checkin-day">5</div>
+                <div class="checkin-date"></div>
+                <div class="checkin-info">5 xp</div>
+                <div class="checkin-reward-container">
+                    <img class="checkin-reward-image"
+                        src="{{ url_for('static', filename='img/icon_tickets/bilhete-de-voo.png') }}"
+                        alt="ticket comum">
+                </div>
+                <button id="checkin-day-5" class="checkin-btn">Check-in</button>
+            </div>
+            <div class="checkin-item">
+                <div class="checkin-day">6</div>
+                <div class="checkin-date"></div>
+                <div class="checkin-info">10 xp</div>
+                <div class="checkin-reward-container">
+                    <img class="checkin-reward-image"
+                        src="{{ url_for('static', filename='img/icon_tickets/passagem-aerea_prata.png') }}"
+                        alt="passagem prata">
+                </div>
+                <button id="checkin-day-6" class="checkin-btn">Check-in</button>
+            </div>
+            <div class="checkin-item">
+                <div class="checkin-day">7</div>
+                <div class="checkin-date"></div>
+                <div class="checkin-info">20 xp</div>
+                <div class="checkin-reward-container">
+                    <img class="checkin-reward-image"
+                        src="{{ url_for('static', filename='img/icon_tickets/passagem-aerea_gold.png') }}"
+                        alt="passagem gold">
+                </div>
+                <button id="checkin-day-7" class="checkin-btn">Check-in</button>
+            </div>
+        </div>
+    </div>
+
+</main>
+<!-- Footer -->
+<footer class="container-footer">
+    <div class="container-mx-auto">
+        <div class="grid-footer">
+            <div>
+                <h3 class="title-footer">Cota GO</h3>
+                <p class="text-silver-400">Sua plataforma premium para cotações de viagens internacionais com os
+                    melhores preços do mercado.</p>
+            </div>
+
+            <div>
+                <h4 class="title-silver-400">Links Rápidos</h4>
+                <ul class="space-y-2">
+                    <li><a href="#" class="text-silver-400 hover:text-white transition-colors">Sobre Nós</a></li>
+                    <li><a href="#" class="text-silver-400 hover:text-white transition-colors">Políticas</a></li>
+                    <li><a href="#" class="text-silver-400 hover:text-white transition-colors">FAQ</a></li>
+                    <li><a href="#" class="text-silver-400 hover:text-white transition-colors">Suporte</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4 class="title-silver-400">Contato</h4>
+                <div class="space-y-2">
+                    <p class="text-silver-400"><i class="fas fa-phone mr-2"></i>+55 (11) 9999-9999</p>
+                    <p class="text-silver-400"><i class="fas fa-envelope mr-2"></i>contato@cotago.com</p>
+                    <p class="text-silver-400"><i class="fas fa-map-marker-alt mr-2"></i>São Paulo, Brasil</p>
+                </div>
+            </div>
+            <div>
+                <h4 class="title-silver-400">Newsletter</h4>
+                <div class="flex-footer">
+                    <input type="email" placeholder="Seu email" class="flex-newsletter">
+                    <button class="btn-icon-newsletter">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="border-t-footer">
+            <p class="text-register">© 2025 Cota GO. Todos os direitos reservados.</p>
+        </div>
+    </div>
+</footer>
+{% endblock body%}
+{% endblock content %}
+
+{% block script %}
+<script src="{{ url_for('static', filename='Script/DashUser.js') }}"></script>
+{%endblock script %}

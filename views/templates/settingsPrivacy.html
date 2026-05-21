@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Config de Privacidade{% endblock title %}
+
+{% block head %}
+{{super() }}    
+<link rel="stylesheet" href="{{ url_for('static', filename='StylePrivacy.css') }}">
+{% endblock head %}
+    
+
+{% block content %}
+{% block body %}
+    <div class="container_geral">
+        <h1>Configurações de Privacidade</h1>
+        <p>Termos de Uso e Privacidade.</p>
+        <div class="contContrato">
+            <textarea placeholder="Arquivo de contrato aqui..."></textarea>
+        </div>
+        <div class="listConfig">
+            <li><input type="checkbox"> Aceito os termos de privacidade.
+            <li><input type="checkbox"> Concordo com os termos de uso.
+        </div>
+        <button class="btn-back" onclick="history.back()">Voltar</button>
+    </div>
+{% endblock body %}
+{% endblock content %}

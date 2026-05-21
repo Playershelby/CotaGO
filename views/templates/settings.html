@@ -1,7 +1,45 @@
 {% extends "base.html" %}
-{% block titule %}Configurações{% endblock %}
+{% block title %}Configurações{% endblock title %}
+
+
+{% block head %}
+{{super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='StyleSettings.css') }}">
+{% endblock head %}
 
 {% block content %}
-    <h1>Página de Configurações</h1>
-    <p>Gerencie suas configurações aqui</p>
-{% endblock %}
+{% block body %}
+
+<body>
+    <div class="container_geral">
+        <h1>Página de Configurações</h1>
+        <div class="listConfig">
+            <ul>
+                <li><a href="/user/settings/account"> Configurações da conta</a></li>
+                <li><a href="/user/settings/privacy"> Configurações de Privacidade</a></li>
+                <li><a href="/user/settings/pagamentos"> Configurações de Pagamento</a></li>
+                <li><a href="/user/settings/Milheiro">Configuração Milheiro</a></li>
+                <li><a href="/user/settings/Markup">Configuração Mark up</a></li>
+            </ul>
+        </div>
+        <!-- pagamentos.html (ou qualquer outro template) -->
+        <button id="btn-back" class="btn-back"><i class="bi bi-arrow-left"></i> Voltar</button>
+        <p>Gerencie suas configurações aqui</p>
+    </div>
+
+    {% block script %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const btnBack = document.getElementById('btn-back');
+            const destino = "{{ url_for('user.dashboard') }}";
+
+            btnBack.addEventListener('click', function (e) {
+                e.preventDefault();
+                window.location.href = destino;
+            });
+        });
+    </script>
+    {% endblock script %}
+</body>
+{% endblock body %}
+{% endblock content %}

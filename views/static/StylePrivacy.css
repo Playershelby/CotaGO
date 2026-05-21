@@ -1,0 +1,79 @@
+.container_geral{
+    padding: 0 20px;
+    margin: 0 auto;
+    justify-content: center;
+    border: 0;
+    border-radius: 2rem;
+}
+
+h1 {
+    font-size: 16pt;
+    font-weight: bold;
+    text-align: center;
+    letter-spacing: 0.8rem;
+    margin-top: 30px;
+}
+p {
+    font-size: 14pt;
+    font-weight: normal;
+    text-align: center;
+    margin: 25px auto;
+}
+.contContrato {
+    padding: 0 10px;
+    margin: 0 auto;
+    text-align: center;
+    width: 100%;
+}
+.contContrato textarea {
+    min-width: 400px;
+    min-height: 350px;  
+    background: white;
+    border-radius: 2rem;
+    scroll-behavior: smooth;
+    scrollbar-width: auto;
+    text-align: center;
+}
+.contContrato textarea::placeholder {
+    font-size: 12pt;
+    font-weight: normal;
+    text-align: center;
+    color: black;
+}
+.contContrato textarea::-webkit-input-placeholder {
+    font-size: 12pt;
+    font-weight: normal;
+    text-align: center;
+    color: black;
+}
+.listConfig{
+    justify-content: center;
+    text-align: center;
+    margin: 0 auto;
+}
+li {
+    list-style-type: none;
+}
+.btn-back {
+    padding: 10px 20px;
+    position: fixed;
+    left: 5px;
+    top: 5px;
+    border: 0;
+    border-radius: 2rem;
+    font-size: 12pt;
+    font-weight: normal;
+    color: #c0c0c0;
+    background: rgba(100, 100, 100, 0.3);
+    backdrop-filter: blur(15px);
+    gap: 8px;
+    cursor: pointer;
+}
+.btn-back:hover {
+    background: #252525;
+    transform: translateX(-4px);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+.btn-back-register:hover a {
+    color: #fff;
+}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %} DashAdm {% endblock title %}
+
+{%block head%} 
+{{ super() }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='StyleDashadm.css') }}">
+<script src="{{ url_for('static', filename='Script/DashAdm.js') }}"></script>
+
+{% endblock head%} 
+
+{% block content %}
+<div class="container_dash">
+    <!-- navbar -->
+    <div class="nav-bar">
+        <div class="contenerInfo">
+            <div class="perfil">
+                {% if user.profile_pic %}
+                <img src="{{ url_for('user.user_documents', filename=user.profile_pic) }}" alt="img">
+                {% else %}
+                <img src="{{ url_for('static', filename='img/Perfil.png') }}" alt="img">
+                {% endif %}
+            </div>
+            <p id="PerfilName">{{ user.username }}</p>
+            <i id="icon_down" class="bi bi-caret-down-square"></i>
+        </div>
+
+        <div class="links-nav" hidden>
+            <a href="/user/account">Minha Conta</a><br>
+            <a href="/user/settings">Configurações</a><br>
+            <a href="/auth/logout">Finalizar sessão</a><br>
+        </div>
+    </div>
+
+    <!-- Boas‑vindas -->
+    <div class="text-boasVindas">
+        <h1>Bem‑vindo {{ user.username }}!</h1>
+    </div>
+</div>
+{% endblock content %}

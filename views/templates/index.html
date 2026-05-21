@@ -1,18 +1,90 @@
 {% extends "base.html" %}
 {% block titule %}Pagina Inicial{% endblock %}
 
-{% block content %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='Stylebase.css') }}">
+{% block head %}
+{{super() }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='StyleHome.css') }}">
+{% endblock head %}
 
-    <form action="/user/login" method="POST" class="container_login">
-        <label>Nome</label>
-        <input type="text" name="nome" id="email_login" placeholder="Seu Nome" required><br>
-        <label>Senha</label>
-        <input type="password" name="password" id="password_login" placeholder="Senha" required><br>
-        <button type="submit" id="btn-login">Login</button>
-        <button type="button" id="btn-cadastro" onclick="window.location.href='/register'">Register</button>
-    </form>
+{% block content %}
+{% block body %}
+<div class="container">
     <div class="container_img">
-        <img src="{{ url_for('static', filename='img/logo.jpg') }}" alt="logo" width="500px" height="450px">
+        <img src="{{ url_for('static', filename='img/LogoGO.png') }}" alt="logo">
     </div>
-{% endblock %}
+
+    <div class="container_home">
+        <div class="container_login">
+            <form action="/auth/login" method="POST">
+                {% if error %}
+                <div style="color: red; margin-bottom: 10px;">
+                    {{ error }}
+                </div>
+                {% endif %}
+
+                <label>Nome</label><br>
+                <input type="text" name="nome" id="email_login" placeholder="Seu Nome de usuario ou email" required><br>
+
+                <label>Senha: </label><br>
+                <div class="password">
+                    <input type="password" name="password" id="password_login" placeholder="Senha" required>
+                    <i class="bi bi-eye" id="btn-senha" onclick="mostrarSenha()"></i>
+                </div>
+                <div class="forgot-password">
+                    <a href="/user/esqueceu_senha">Esqueceu sua senha?</a>
+                </div>
+
+                <button type="submit" id="btn-login">Login</button>
+                <button type="button" id="btn-cadastro"
+                    onclick="window.location.href='/auth/register'">Register</button>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+{% endblock body %}
+{% endblock content %}
+{% block script %}
+<script>
+    function mostrarSenha() {
+        var inputPass = document.getElementById('password_login');
+        var btnShowPass = document.getElementById('btn-senha');
+
+        //verificação
+        if (inputPass.type === 'password') {
+            inputPass.setAttribute('type', 'text')
+            btnShowPass.classList.replace('bi-eye', 'bi-eye-slash')
+        } else {
+            inputPass.setAttribute('type', 'password')
+            btnShowPass.classList.replace('bi-eye-slash', 'bi-eye')
+        }
+    }
+</script>
+<script>
+    // Função para fechar mensagem flash manualmente
+    function closeFlash(element) {
+        const container = element.closest('.flash-container');
+        if (container) {
+            container.style.display = 'none';
+        }
+    }
+
+    // Fechar automaticamente após 3 segundos
+    setTimeout(function () {
+        let flashContainers = document.querySelectorAll('.flash-container');
+        flashContainers.forEach(function (container) {
+            container.style.display = 'none';
+        });
+    }, 3000);
+
+    // Alternativa: Fechar mensagens individuais
+    setTimeout(function () {
+        let flashMessages = document.querySelectorAll('.flash-message');
+        flashMessages.forEach(function (message) {
+            message.style.display = 'none';
+        });
+    }, 3000);
+</script>
+{% endblock script %}
