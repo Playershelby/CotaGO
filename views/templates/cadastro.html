@@ -5,33 +5,6 @@
 {{super() }}
 <link rel="stylesheet" href="{{ url_for('static', filename='StyleCad.css') }}">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-<style>
-    .password-checklist {
-        margin-top: 5px;
-        margin-bottom: 15px;
-        font-size: 0.9em;
-        display: flex;
-        flex-direction: column;
-        gap: 5px;
-    }
-
-    .check-item {
-        color: #dc3545;
-        transition: color 0.3s ease;
-    }
-
-    .check-item.valid {
-        color: #198754;
-    }
-
-    .check-item .check-icon {
-        margin-right: 8px;
-        font-weight: bold;
-        display: inline-block;
-        width: 15px;
-        text-align: center;
-    }
-</style>
 {% endblock head %}
 
 {% block content %}
@@ -100,11 +73,11 @@
         </div>
     </div>
 
-    <label>CPF: </label>
+    <label>CPF ou CNPJ: </label>
     <div class="cpf">
         <input id="cpf" type="text" name="cpfForm" value="{{ form_data.cpfForm if form_data else '' }}"
-            placeholder="Seu CPF" maxlength="14" pattern="\d{3}\.\d{3}\.\d{3}-\d{2}"
-            title="Digite um CPF no formato: xxx.xxx.xxx-xx">
+            placeholder="Digite seu CPF ou CNPJ" maxlength="18" 
+            title="Digite um CPF (xxx.xxx.xxx-xx) ou CNPJ (xx.xxx.xxx/xxxx-xx)">
     </div>
 
     <label>Data de nascimento: </label>
@@ -128,6 +101,7 @@
         <img id="filePreview" class="file-preview" alt="Pré-visualização do arquivo selecionado"
             src="https://storage.googleapis.com/workspace-0f70711f-8b4e-4d94-86f1-2a93ccde5887/image/fe6712a8-7568-41ea-b0ed-7d06546206ee.png">
         <p class="supported-formats">
+            <strong id="documentHint">Carregue um documento oficial com foto</strong><br>
             Formatos suportados: JPG, JPEG, PNG, PDF, DOC
         </p>
     </div>
@@ -140,161 +114,5 @@
 
 {% endblock content %}
 {% block script %}
-<script>
-    function mostrarSenha() {
-        var inputPass = document.getElementById('password');
-        var btnShowPass = document.getElementById('btn-senha');
-
-        //verificação
-        if (inputPass.type === 'password') {
-            inputPass.setAttribute('type', 'text')
-            btnShowPass.classList.replace('bi-eye', 'bi-eye-slash')
-        } else {
-            inputPass.setAttribute('type', 'password')
-            btnShowPass.classList.replace('bi-eye-slash', 'bi-eye')
-        }
-    }
-    function mostrarSenhaConfirm() {
-        var inputPassConfirm = document.getElementById('passwordConfirm');
-        var btnShowPassConfirm = document.getElementById('btn-senhaConfirm');
-
-        //veificação da confirmação
-        if (inputPassConfirm.type === 'password') {
-            inputPassConfirm.setAttribute('type', 'text')
-            btnShowPassConfirm.classList.replace('bi-eye', 'bi-eye-slash')
-        } else {
-            inputPassConfirm.setAttribute('type', 'password')
-            btnShowPassConfirm.classList.replace('bi-eye-slash', 'bi-eye')
-        }
-    }
-</script>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const fileInput = document.getElementById('documentoFile');
-        const fileLabel = document.querySelector('.file-label');
-        const fileInfo = document.getElementById('fileInfo');
-        const filePreview = document.getElementById('filePreview');
-        // Evento quando um arquivo é selecionado
-        fileInput.addEventListener('change', function (e) {
-            handleFiles(e.target.files);
-        });
-
-        // Função para manipular os arquivos selecionados
-        function handleFiles(files) {
-            if (files.length > 0) {
-                const file = files[0];
-
-                // Animação de upload
-                fileLabel.classList.add('uploading');
-
-                setTimeout(() => {
-                    fileLabel.classList.remove('uploading');
-
-                    // Atualizar informações do arquivo
-                    fileInfo.classList.remove('empty');
-                    fileInfo.classList.add('has-file');
-                    fileInfo.innerHTML = `
-                        <div class="file-name">${file.name}</div>
-                        <div class="file-size">${formatFileSize(file.size)}</div>
-                        <div>Tipo: ${file.type || 'Desconhecido'}</div>
-                        `;
-                    // Pré-visualização de imagem
-                    if (file.type.startsWith('image/')) {
-                        const reader = new FileReader();
-                        reader.onload = function (e) {
-                            filePreview.src = e.target.result;
-                            filePreview.classList.add('visible');
-                        };
-                        reader.readAsDataURL(file);
-                    } else {
-                        filePreview.classList.remove('visible');
-                    }
-                }, 1000);
-            }
-        }
-        // Formatar tamanho do arquivo
-        function formatFileSize(bytes) {
-            if (bytes === 0) return '0 Bytes';
-            const k = 1024;
-            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-        }
-    });
-</script>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const passwordInput = document.getElementById('password');
-        const confirmInput = document.getElementById('passwordConfirm');
-        const confirmChecklist = document.getElementById('confirmPasswordChecklist');
-        const matchRule = document.getElementById('matchPasswordRule');
-
-        const requirements = {
-            length: /.{8,}/,
-            uppercase: /[A-Z]/,
-            lowercase: /[a-z]/,
-            number: /[0-9]/,
-            special: /[!@#$%&*]/
-        };
-
-        function checkMatch() {
-            if (confirmInput.value.length > 0) {
-                confirmChecklist.style.display = 'flex';
-                const icon = matchRule.querySelector('.check-icon');
-                if (passwordInput.value === confirmInput.value) {
-                    matchRule.classList.add('valid');
-                    icon.textContent = '✓';
-                } else {
-                    matchRule.classList.remove('valid');
-                    icon.textContent = '✗';
-                }
-            } else {
-                confirmChecklist.style.display = 'none';
-            }
-        }
-
-        if (passwordInput) {
-            passwordInput.addEventListener('input', function () {
-                const password = this.value;
-                for (const [rule, regex] of Object.entries(requirements)) {
-                    const item = document.querySelector(`.check-item[data-rule="${rule}"]`);
-                    if (item) {
-                        const icon = item.querySelector('.check-icon');
-                        if (regex.test(password)) {
-                            item.classList.add('valid');
-                            icon.textContent = '✓';
-                        } else {
-                            item.classList.remove('valid');
-                            icon.textContent = '✗';
-                        }
-                    }
-                }
-                checkMatch();
-            });
-        }
-
-        if (confirmInput) {
-            confirmInput.addEventListener('input', checkMatch);
-        }
-
-        const cpfInput = document.getElementById('cpf');
-        if (cpfInput) {
-            cpfInput.addEventListener('input', function (e) {
-                let value = e.target.value.replace(/\D/g, '');
-                if (value.length > 11) value = value.slice(0, 11);
-
-                if (value.length > 9) {
-                    value = value.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
-                } else if (value.length > 6) {
-                    value = value.replace(/(\d{3})(\d{3})(\d{1,3})/, "$1.$2.$3");
-                } else if (value.length > 3) {
-                    value = value.replace(/(\d{3})(\d{1,3})/, "$1.$2");
-                }
-                e.target.value = value;
-            });
-        }
-    });
-</script>
+<script src="{{ url_for('static', filename='Script/Cadastro.js') }}"></script>
 {% endblock script %}

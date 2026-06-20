@@ -12,9 +12,6 @@
 {% endblock head %}
 
 {% block content %}
-<script>
-    localStorage.setItem('last_dashboard', window.location.href);
-</script>
 <div class="container_dash">
     <div class="nav-bar">
         <div class="contenerInfo">
@@ -36,7 +33,7 @@
             <a href="/user/dashboard">Modo Cotador</a>
         </div>
 
-        <div class="absolute right-0 pr-6 flex items-center h-full">
+        <div class="absolute right-32 pr-6 flex items-center h-full">
             <!-- Saldo exibido na navbar (Lado Direito) -->
             <a href="/user/processar_pagamento" class="no-decoration">
                 <div class="saldo">
@@ -66,8 +63,11 @@
 
     <!-- Banner -->
     <div class="liquid-glass BanneerAnuncio mt-6 mb-8" style="padding: 0;">
-        <img src="{{ url_for('static', filename='img/banner_aviao.png') }}" alt="banner-ads"
-            class="w-full h-full object-cover">
+        <div class="bannerSlide">
+            <img src="{{ url_for('static', filename='img/banner_aviao.png') }}" alt="banner-ads" class="w-full h-full object-cover">
+            <img src="{{ url_for('static', filename='img/banner_aviao2.jpg') }}" alt="banner-ads" class="w-full h-full object-cover">
+            <img src="{{ url_for('static', filename='img/banner.png') }}" alt="banner-ads" class="w-full h-full object-cover">
+        </div>
     </div>
 
     <!-- Cards de métricas -->
@@ -90,8 +90,8 @@
 
         <div class="stats-card">
             <div class="flex-items-center">
-                <p class="text-silver-400">Destinos Populares</p>
-                <p class="text-2xl font-bold">12</p>
+                <p class="text-silver-400">Milheiros</p>
+                <p class="text-2xl font-bold">6</p>
             </div>
             <div class="bg-silver-900"><i class="fas fa-map-marker-alt text-silver-400 text-xl"></i></div>
         </div>
@@ -116,25 +116,18 @@
             <form id="form-cotacao" action="{{ url_for('user.nova_cotacao') }}" method="POST">
 
                 <!-- Seção Filtro-->
-                <div class="flex-items-center">
-                    <i class="bi bi-funnel-fill" id="icon_filter"></i>
-                    <div class="filter-box hidden">
-                        <div class="filter-header">
-                            <h3 class="filter-title">Filtros</h3>
-                        </div>
-                        <div class="filter-content">
-                            <div class="filter-item">
-                                <label class="filter-label">Voos Diretos (R$ 1,00)</label>
-                                <input type="checkbox" class="filter-input">
-                            </div>
-                            <div class="filter-item">
-                                <label class="filter-label">Filtro 2</label>
-                                <input type="text" class="filter-input">
-                            </div>
-                            <div class="filter-item">
-                                <label class="filter-label">Filtro 3</label>
-                                <input type="text" class="filter-input">
-                            </div>
+                <div class="filter-box">
+                    <div class="filter-header">
+                        <h3 class="filter-title">Filtro</h3>
+                    </div>
+                    <div class="filter-content">
+                        <div class="filter-item">
+                            <label class="filter-label">Voos Diretos (R$ 1,00)
+                                <input type="checkbox" class="circular-checkbox" name="voos_diretos" id="checkVoosDiretos">
+                            </label>
+                            <label class="filter-label">Com Milhas (R$ 1,00)
+                                <input type="checkbox" class="circular-checkbox" name="checkMilhas" id="meuCheckbox">
+                            </label>
                         </div>
                     </div>
                 </div>
@@ -3526,7 +3519,7 @@
                                 <!-- Azul Interlines -->
                                 <label class="airline-option-label">
                                     <input type="checkbox" name="consolidadoras" value="Azul Interlines"
-                                        class="circular-checkbox">
+                                        class="circular-checkbox"> 
                                     <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/Azul_airlanes_logo.png') }}"
                                         alt="Azul Interlines" class="airline-option-icon bg-dark-blue">
                                     <span class="airline-option-name">Azul Interlines</span>
@@ -3575,7 +3568,57 @@
                             </div>
                         </div>
                     </div>
-
+                    <!--Valor dos milheiros-->
+                    <div class="grid-milheiro invisivel" id="gridMilheiro">
+                            <label class="block-text-silver-400 mb-2 block">Milheiros</label>
+                            <div class="airline-options-container">
+                                <!-- Smiles -->
+                                <article class="milheiro-card" data-programa="smiles">
+                                    <div class="milheiro-logo-wrap">
+                                        <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/Gol_Smiles_logo.png') }}"
+                                            alt="Gol Smiles">
+                                    </div>
+                                    <span class="milheiro-programa">Gol Smiles</span>
+                                    <p class="milheiro-preco">R$ 870,00</p>
+                                    <p class="milheiro-ref">por <strong>50.000 milhas</strong></p>
+                                    <input type="checkbox" value="Gol Smiles" class="circular-checkbox" name="milheiros">
+                                </article>
+                                <!-- latam -->
+                                <article class="milheiro-card" data-programa="latam">
+                                    <div class="milheiro-logo-wrap">
+                                        <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/Latam-logo.png') }}"
+                                            alt="Latam Pass">
+                                    </div>
+                                    <span class="milheiro-programa">Latam Pass / Multiplus</span>
+                                    <p class="milheiro-preco">R$ 1.480,00</p>
+                                    <p class="milheiro-ref">por <strong>50.000 milhas</strong></p>
+                                    <input type="checkbox" value="Latam Pass" class="circular-checkbox" name="milheiros">
+                                </article>
+                                <!-- Tudo Azul -->
+                                <article class="milheiro-card" data-programa="tudoazul">
+                                    <div class="milheiro-logo-wrap">
+                                        <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/tudoazul.jpg') }}"
+                                            alt="TudoAzul">
+                                    </div>
+                                    <span class="milheiro-programa">Azul TudoAzul</span>
+                                    <p class="milheiro-preco">R$ 707,50</p>
+                                    <p class="milheiro-ref">por <strong>50.000 milhas</strong></p>
+                                    <input type="checkbox" value="Azul TudoAzul" class="circular-checkbox" name="milheiros">
+                                </article>
+                                <!-- American -->
+                                <article class="milheiro-card" data-programa="american">
+                                    <div class="milheiro-logo-wrap">
+                                        <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/American Airlines.png') }}"
+                                            alt="AAdvantage">
+                                    </div>
+                                    <span class="milheiro-programa">American Airlines AAdvantage</span>
+                                    <p class="milheiro-preco">R$ 4.250,00</p>
+                                    <p class="milheiro-ref">por <strong>50.000 milhas</strong></p>
+                                    <input type="checkbox" value="American Airlines" class="circular-checkbox" name="milheiros">
+                                </article>
+                            </div>
+                    </div>
+                    <!--footer cotação-->
                     <div class="cotacao-footer-actions">
                         <!-- Price Display Display -->
                         <div
@@ -3895,5 +3938,7 @@
 {% endblock content %}
 
 {% block script %}
-<script src="{{ url_for('static', filename='Script/DashAgencia.js') }}"></script>
+    <script src="{{ url_for('static', filename='Script/DashAgencia.js') }}"></script>
+    <script src="{{ url_for('static', filename='Script/MilheiroValor.js') }}"></script>
+    <script src="{{ url_for('static', filename='Script/ValorSolicite.js') }}"></script>
 {% endblock script %}

@@ -4,6 +4,7 @@ from werkzeug.utils import secure_filename
 from datetime import datetime, timedelta
 from flask_login import login_user, logout_user, current_user, login_required
 from models.user import Payment, Usuario, UserDocument, Cotacao, CartaoSalvo, CotacaoResposta, CotacaoRecusada, db
+from utils.document_validator import validate_and_log_document
 import os
 import time
 import smtplib
@@ -25,15 +26,15 @@ def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 def enviar_email_boas_vindas(destinatario, nome):
-    rementente = os.getenv('MAIL_USERNAME')
-    senha = os.getenv('MAIL_PASSWORD')
+    remetente = os.getenv('MAIL_USERNAME') or current_app.config.get('MAIL_USERNAME')
+    senha = os.getenv('MAIL_PASSWORD') or current_app.config.get('MAIL_PASSWORD')
     
-    if not rementente or not senha:
-        print("Aviso: Credenciais de e-mail (MAIL_USERNAME/MAIL_PASSWORD) não configuradas no .env. Ignorando envio real.")
+    if not remetente or not senha:
+        print("Aviso: Credenciais de e-mail (MAIL_USERNAME/MAIL_PASSWORD) não configuradas no .env ou na configuração do aplicativo. Ignorando envio real.")
         return
         
     msg = MIMEMultipart('related')
-    msg['From'] = rementente
+    msg['From'] = remetente
     msg['To'] = destinatario
     msg['Subject'] = "Bem-vindo ao CotaGO!"
     
@@ -68,35 +69,41 @@ def enviar_email_boas_vindas(destinatario, nome):
         image.add_header('Content-Disposition', 'inline', filename=os.path.basename(logo_path))
         msg.attach(image)
     
+    server = None
     try:
         # Usando servidor SMTP do Gmail
         server = smtplib.SMTP('smtp.gmail.com', 587)
         server.starttls()
-        server.login(rementente, senha)
+        server.login(remetente, senha)
         server.send_message(msg)
         print(f"E-mail de boas-vindas enviado com sucesso para: {destinatario}")
     except Exception as e:
         print(f"Erro ao tentar enviar e-mail de boas-vindas para {destinatario}: {e}")
     finally:
-        try:
-            server.quit()
-        except Exception:
-            pass
+        if server:
+            try:
+                server.quit()
+            except Exception:
+                pass
 
 def enviar_email_em_background(func, *args, **kwargs):
-    thread = threading.Thread(target=func, args=args, kwargs=kwargs, daemon=True)
+    app = current_app._get_current_object()
+    def task():
+        with app.app_context():
+            func(*args, **kwargs)
+    thread = threading.Thread(target=task, daemon=True)
     thread.start()
 
 def enviar_email_redefinicao_senha(destinatario, nome, codigo):
-    rementente = os.getenv('MAIL_USERNAME')
-    senha = os.getenv('MAIL_PASSWORD')
+    remetente = os.getenv('MAIL_USERNAME') or current_app.config.get('MAIL_USERNAME')
+    senha = os.getenv('MAIL_PASSWORD') or current_app.config.get('MAIL_PASSWORD')
     
-    if not rementente or not senha:
-        print("Aviso: Credenciais de e-mail (MAIL_USERNAME/MAIL_PASSWORD) não configuradas no .env. Ignorando envio real.")
+    if not remetente or not senha:
+        print("Aviso: Credenciais de e-mail (MAIL_USERNAME/MAIL_PASSWORD) não configuradas no .env ou na configuração do aplicativo. Ignorando envio real.")
         return
         
     msg = MIMEMultipart('related')
-    msg['From'] = rementente
+    msg['From'] = remetente
     msg['To'] = destinatario
     msg['Subject'] = "CotaGO - Redefinição de Senha"
     
@@ -135,15 +142,21 @@ def enviar_email_redefinicao_senha(destinatario, nome, codigo):
         image.add_header('Content-Disposition', 'inline', filename=os.path.basename(logo_path))
         msg.attach(image)
     
+    server = None
     try:
         server = smtplib.SMTP('smtp.gmail.com', 587)
         server.starttls()
-        server.login(rementente, senha)
+        server.login(remetente, senha)
         server.send_message(msg)
-        server.quit()
         print(f"E-mail de redefinição de senha enviado com sucesso para: {destinatario}. Código gerado: {codigo}")
     except Exception as e:
         print(f"Erro ao tentar enviar e-mail de redefinição para {destinatario}: {e}")
+    finally:
+        if server:
+            try:
+                server.quit()
+            except Exception:
+                pass
 
 auth_bp = Blueprint('auth', __name__, template_folder='templates')
 
@@ -163,6 +176,11 @@ def login():
             if user.username == 'root':
                 return redirect(url_for('user.admSecret'))
 
+            user_mode = (getattr(user, 'access_mode', None) or '').upper()
+            if user_mode == 'AGENCIA':
+                return redirect(url_for('user.dashagencia'))
+
+            # COTADOR e AMBOS iniciam em dashboard de cotador
             return redirect(url_for('user.dashboard'))
         else:
             return render_template('index.html', error='Nome de usuário ou senha incorretos')
@@ -187,11 +205,27 @@ def register():
     confirmar_senha = request.form['confirmarSenhaForm']
     email = request.form['emailForm']
     doc = request.files.get('documentoForm')
-    cpf = request.form['cpfForm']
+    cpf_cnpj = request.form['cpfForm']
     data_nascimento = request.form['dataNascimentoForm']
 
-    if Usuario.query.filter_by(cpf=cpf).first():
-        return render_template('cadastro.html', error='CPF já registrado')
+    # ===== REMOVE CARACTERES ESPECIAIS DO CPF/CNPJ =====
+    cpf_cnpj_clean = cpf_cnpj.replace('.', '').replace('-', '').replace('/', '')
+    
+    # ===== DETERMINA O TIPO DE DOCUMENTO E VALIDA =====
+    tipo_documento = None
+    if len(cpf_cnpj_clean) == 11:
+        tipo_documento = 'CPF'
+    elif len(cpf_cnpj_clean) == 14:
+        tipo_documento = 'CNPJ'
+    else:
+        return render_template('cadastro.html', error='CPF deve ter 11 dígitos ou CNPJ deve ter 14 dígitos')
+    
+    # ===== VALIDAÇÕES INICIAIS =====
+    if Usuario.query.filter_by(username=nome_usuario).first():
+        return render_template('cadastro.html', error='Nome de usuário já registrado')
+    if Usuario.query.filter_by(cpf=cpf_cnpj_clean).first():
+        tipo_doc_existente = Usuario.query.filter_by(cpf=cpf_cnpj_clean).first().tipo_documento
+        return render_template('cadastro.html', error=f'{tipo_doc_existente} já registrado')
     if data_nascimento:
         try:
             data_nascimento = datetime.strptime(data_nascimento, '%Y-%m-%d').date()
@@ -202,33 +236,78 @@ def register():
     if Usuario.query.filter_by(email=email).first():
         return render_template('cadastro.html', error='Email já registrado')
 
-    novo_usuario = Usuario(
-        username=nome_usuario,
-        cpf=cpf,
-        data_nascimento=data_nascimento,
-        email=email, 
-        password=generate_password_hash(senha),
-        nick=nome_usuario[:6].upper()
-    )
-    db.session.add(novo_usuario)
-    db.session.commit()
+    # ===== VALIDAÇÃO DO DOCUMENTO (ANTES DE CRIAR O USUÁRIO) =====
+    document_type = None
+    document_filename = None
+    document_path = None
     
-    # Envia o e-mail de boas-vindas em segundo plano para não atrasar o cadastro
-    enviar_email_em_background(enviar_email_boas_vindas, email, nome_usuario)
-        
     if doc and doc.filename != '':
         filename = secure_filename(doc.filename)
+        
+        # Verifica se o tipo de arquivo é permitido
+        if not allowed_file(filename):
+            return render_template('cadastro.html', error='Tipo de arquivo não permitido. Use: jpg, jpeg, png, gif ou pdf')
+        
         timestamp = str(int(time.time()))
         unique_filename = f"{timestamp}_{filename}"
         save_path = os.path.join(UPLOAD_FOLDER, unique_filename)
         doc.save(save_path)
+        
+        # Valida o documento de acordo com o tipo (CPF -> RG/CNH, CNPJ -> MEI/CNPJ)
+        validation_result = validate_and_log_document(save_path, expected_document_type=tipo_documento)
+        
+        if not validation_result['valid']:
+            # Remove o arquivo se não for válido
+            try:
+                os.remove(save_path)
+            except Exception as e:
+                print(f"Erro ao remover arquivo inválido: {e}")
             
-        documento = UserDocument(user_id=novo_usuario.id, filename=filename, path=save_path)
-        db.session.add(documento)
-        db.session.commit()                          
+            # Retorna erro com mensagem específica (ANTES DE CRIAR O USUÁRIO)
+            error_message = validation_result['message']
+            return render_template('cadastro.html', error=error_message)
+        
+        # Documento validado com sucesso
+        document_type = validation_result['document_type']
+        document_filename = filename
+        document_path = save_path
 
-        agora = datetime.now().strftime("%H:%M:%S")
-        flash(f'Cadastro realizado com sucesso! {agora}')
+    # ===== DETERMINA STATUS DE CONTA COM BASE NO TIPO CADASTRADO =====
+    agencia_enabled = (tipo_documento == 'CNPJ')  # compat legado
+    access_mode = 'AGENCIA' if tipo_documento == 'CNPJ' else 'COTADOR'
+
+    # ===== CRIAR USUÁRIO APENAS APÓS VALIDAÇÃO DO DOCUMENTO =====
+    novo_usuario = Usuario(
+        username=nome_usuario,
+        cpf=cpf_cnpj_clean,
+        tipo_documento=tipo_documento,
+        data_nascimento=data_nascimento,
+        email=email, 
+        password=generate_password_hash(senha),
+        nick=nome_usuario[:6].upper(),
+        agencia_enabled=agencia_enabled,
+        access_mode=access_mode
+    )
+    db.session.add(novo_usuario)
+    db.session.commit()
+    
+    # ===== SALVAR DOCUMENTO (SE FOI VALIDADO) =====
+    if document_path:
+        documento = UserDocument(
+            user_id=novo_usuario.id, 
+            filename=document_filename, 
+            path=document_path,
+            document_type=document_type
+        )
+        db.session.add(documento)
+        db.session.commit()
+    
+    # Envia o e-mail de boas-vindas em segundo plano para não atrasar o cadastro
+    tipo_usuario = 'Agência' if agencia_enabled else 'Cotador'
+    enviar_email_em_background(enviar_email_boas_vindas, email, nome_usuario)
+
+    agora = datetime.now().strftime("%H:%M:%S")
+    flash(f'Cadastro realizado com sucesso como {tipo_usuario}! {agora}')
     return redirect(url_for('auth.login'))
 
 user_bp = Blueprint('user', __name__, template_folder='templates')
@@ -278,6 +357,10 @@ def redPassword():
 @user_bp.route('/dashboard')
 @login_required
 def dashboard():
+    user_mode = (getattr(current_user, 'access_mode', None) or '').upper()
+    if user_mode == 'AGENCIA':
+        flash('Sua conta é somente agência.', 'error')
+        return redirect(url_for('user.dashagencia'))
     user = current_user
     documents = [{
         'id': doc.id,
@@ -309,11 +392,12 @@ def dashboard():
         if pending_quotes:
             flash(f'Você tem {len(pending_quotes)} nova(s) cotação(ões) aguardando resposta!', 'info')
             
-    # Obter os maiores pontuadores (XP) que possuem nick
+    # Obter os maiores pontuadores (XP) que possuem nick e não são usuários somente agência
     top_users = Usuario.query.filter(
         Usuario.nick.isnot(None),
         Usuario.nick != '',
-        Usuario.username != 'root'
+        Usuario.username != 'root',
+        db.func.upper(db.func.coalesce(Usuario.access_mode, '')) != 'AGENCIA'
     ).order_by(Usuario.xp.desc()).limit(50).all()
         
     return render_template('user_dashboard.html', user=user, documents=documents, pending_quotes=pending_quotes, top_users=top_users)
@@ -321,6 +405,10 @@ def dashboard():
 @user_bp.route('/dashagencia')
 @login_required
 def dashagencia():
+    user_mode = (getattr(current_user, 'access_mode', None) or '').upper()
+    if user_mode == 'COTADOR':
+        flash('Sua conta é somente cotador.', 'error')
+        return redirect(url_for('user.dashboard'))
     user = current_user
     documents = [{
         'id': doc.id,
@@ -365,11 +453,11 @@ def nova_cotacao():
     except ValueError:
         preco_cotacao = 0.0
 
-    if current_user.balance < preco_cotacao:
+    if (current_user.balance or 0.0) < preco_cotacao:
         flash('Saldo insuficiente para solicitar esta cotação! Por favor, recarregue e tente novamente.', 'error')
         return redirect(url_for('user.dashagencia'))
 
-    current_user.balance -= preco_cotacao
+    current_user.balance = (current_user.balance or 0.0) - preco_cotacao
 
     # Ida
     origem = request.form.get('origem')
@@ -395,6 +483,8 @@ def nova_cotacao():
     classe = request.form.get('classe')
     bagagens = request.form.get('bagagens', 'Todas as opções')
     consolidadoras = ','.join(request.form.getlist('consolidadoras'))
+    voos_diretos = request.form.get('voos_diretos') == 'on'
+    milheiros_selecionados = request.form.getlist('milheiros')
 
     observacao_original = request.form.get('observacao', '').strip()
     
@@ -410,6 +500,11 @@ def nova_cotacao():
         if mult_origem_volta: detalhes_voo.append(f"Multi-Origem (Volta): {mult_origem_volta}")
         if destino_volta: detalhes_voo.append(f"Destino (Volta): {destino_volta}")
         if mult_destino_volta: detalhes_voo.append(f"Multi-Destino (Volta): {mult_destino_volta}")
+
+    if voos_diretos:
+        detalhes_voo.append("Filtro: Voos Diretos")
+    if milheiros_selecionados:
+        detalhes_voo.append(f"Milhas: {', '.join(milheiros_selecionados)}")
     
     texto_detalhes = " | ".join(detalhes_voo)
     observacao_final = f"{observacao_original}\n\n[Detalhes Adicionais: {texto_detalhes}]" if observacao_original else f"[Detalhes Adicionais: {texto_detalhes}]"
@@ -461,7 +556,7 @@ def upload_documento():
     
     file.save(save_path)
 
-    doc = UserDocument(usuario_id=current_user.id, nome_arquivo=filename, caminho=save_path)
+    doc = UserDocument(user_id=current_user.id, filename=filename, path=save_path)
     db.session.add(doc)
     db.session.commit()
     
@@ -471,9 +566,9 @@ def upload_documento():
 @login_required
 def download_document(doc_id):
     document = UserDocument.query.get_or_404(doc_id)
-    if document.usuario_id != current_user.id:
+    if document.user_id != current_user.id:
         return "Acesso negado", 403
-    return send_from_directory(UPLOAD_FOLDER, os.path.basename(document.caminho), as_attachment=True, download_name=document.nome_arquivo)
+    return send_from_directory(UPLOAD_FOLDER, os.path.basename(document.path), as_attachment=True, download_name=document.filename)
 
 @user_bp.route('/upload/<filename>')
 @login_required
@@ -497,16 +592,73 @@ def account():
 @user_bp.route('/settings')
 @login_required
 def settings():
-    return render_template('settings.html')
+    return render_template(
+        'settings.html',
+        show_agencia_controls=bool(getattr(current_user, 'agencia_enabled', False)),
+        is_admin=bool(getattr(current_user, 'username', None) == 'root')
+    )
 
 @user_bp.route('/settings/account')
 @login_required
 def account_settings():
     return render_template('settings_account.html', user=current_user)
 
+@user_bp.route('/delete_account', methods=['POST'])
+@login_required
+def delete_account():
+    """Deleta a conta do usuário atual (irreversível) após coletar motivo."""
+    try:
+        data = request.get_json(silent=True) or {}
+        motivo = data.get('motivo', None)
+        motivo_texto = (data.get('motivo_texto') or '').strip()
+
+        # valida motivo
+        try:
+            motivo_int = int(motivo)
+        except (TypeError, ValueError):
+            motivo_int = None
+
+        if motivo_int not in (1, 2, 3, 4, 5):
+            return ("Motivo inválido", 400)
+
+        if motivo_int == 5 and len(motivo_texto) == 0:
+            return ("Informe sua opinião quando escolher a opção 5.", 400)
+
+        user = current_user
+
+        # Deleção irreversível: ORM cascade deve remover relações; documentos devem ser removidos do filesystem se existir.
+        # Nota: UserDocument não está com cascade definido, então removemos explicitamente.
+        try:
+            user_docs = UserDocument.query.filter_by(user_id=user.id).all()
+            for d in user_docs:
+                try:
+                    if d.path and os.path.exists(d.path):
+                        os.remove(d.path)
+                except Exception:
+                    pass
+                db.session.delete(d)
+        except Exception:
+            pass
+
+        # Remove usuário
+        db.session.delete(user)
+        db.session.commit()
+
+        # limpa session
+        session.clear()
+
+        # como o front envia JSON, retornamos redirect-like via status 200 e depois o JS manda para /auth/login
+        return jsonify({'success': True})
+
+    except Exception as e:
+        db.session.rollback()
+        return (str(e), 500)
+
+
 @user_bp.route('/upload_profile_pic', methods=['POST'])
 @login_required
 def upload_profile_pic():
+
     if 'profile_pic' not in request.files:
         return jsonify({'error': 'Nenhuma imagem enviada'}), 400
     
@@ -544,6 +696,9 @@ def pagamentos():
 @user_bp.route('/relatorios_agencia')
 @login_required
 def relatorios_agencia():
+    if not getattr(current_user, 'agencia_enabled', False):
+        flash('Modo agência bloqueado. Acesse o modo cotador.', 'error')
+        return redirect(url_for('user.dashboard'))
     pagamentos = Payment.query.filter_by(username=current_user.username).order_by(Payment.created_at.desc()).all()
     pagamentos_formatados = []
     for p in pagamentos:
@@ -810,6 +965,9 @@ def processar_pagamento():
 @user_bp.route('/settings/Milheiro')
 @login_required
 def settings_milheiro():
+    if not getattr(current_user, 'agencia_enabled', False):
+        flash('Acesso permitido apenas no modo agência.', 'error')
+        return redirect(url_for('user.settings'))
     return render_template('settingsMilheiro.html')
 
 @user_bp.route('/settings/Markup')
@@ -1086,12 +1244,109 @@ def cancelar_cotacao_aceita(cotacao_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({'success': False, 'msg': str(e)}), 500
+    
+    
+@user_bp.route('/api/ticket-diario/resgatar', methods=['POST'])
+@login_required
+def resgatar_ticket_diario():
+    """
+    Resgata o ticket diário e aplica XP imediatamente no usuário logado.
+    Também entrega bônus semanal ao completar os 7 tickets.
+    """
+    try:
+        today = datetime.utcnow().date()
+        week_start = today - timedelta(days=today.weekday())  # segunda-feira da semana atual
 
-# route secret
+        # Reset semanal automático quando muda a semana
+        if current_user.weekly_ticket_week_start != week_start:
+            current_user.weekly_ticket_week_start = week_start
+            current_user.weekly_ticket_progress = 0
+            current_user.weekly_ticket_bonus_claimed = False
+            current_user.weekly_ticket_last_claim_date = None
+
+        # Evita múltiplos resgates no mesmo dia
+        if current_user.weekly_ticket_last_claim_date == today:
+            return jsonify({
+                'success': False,
+                'msg': 'Ticket diário já foi resgatado hoje.',
+                'already_claimed_today': True,
+                'xp': current_user.xp or 0,
+                'level': current_user.level or 1,
+                'weekly_progress': current_user.weekly_ticket_progress or 0,
+                'weekly_bonus_awarded': False
+            }), 409
+
+        # XP por dia (1..7)
+        daily_xp_table = {
+            1: 5,
+            2: 5,
+            3: 5,
+            4: 5,
+            5: 5,
+            6: 10,
+            7: 20
+        }
+
+        next_day = (current_user.weekly_ticket_progress or 0) + 1
+        if next_day > 7:
+            # Segurança extra
+            next_day = 7
+
+        daily_xp = daily_xp_table.get(next_day, 5)
+        bonus_xp = 0
+        weekly_bonus_awarded = False
+
+        # Aplica XP diário imediatamente
+        current_user.weekly_ticket_progress = next_day
+        current_user.weekly_ticket_last_claim_date = today
+        current_user.xp = (current_user.xp or 0) + daily_xp
+
+        # Bônus por concluir a semana
+        if current_user.weekly_ticket_progress >= 7 and not current_user.weekly_ticket_bonus_claimed:
+            bonus_xp = 30
+            current_user.xp += bonus_xp
+            current_user.weekly_ticket_bonus_claimed = True
+            weekly_bonus_awarded = True
+
+        # Recalcula nível (100 XP por nível)
+        current_user.level = (current_user.xp // 100) + 1
+
+        db.session.commit()
+
+        return jsonify({
+            'success': True,
+            'msg': f'Ticket diário resgatado! +{daily_xp} XP',
+            'daily_xp': daily_xp,
+            'bonus_xp': bonus_xp,
+            'weekly_bonus_awarded': weekly_bonus_awarded,
+            'xp': current_user.xp,
+            'level': current_user.level,
+            'weekly_progress': current_user.weekly_ticket_progress,
+            'week_start': week_start.isoformat(),
+            'claimed_date': today.isoformat()
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'msg': str(e)}), 500
+
+
+@user_bp.route('/settingsDFA')
+@login_required
+def settingsDFA():
+    if not getattr(current_user, 'agencia_enabled', False):
+        flash('Acesso permitido apenas no modo agência.', 'error')
+        return redirect(url_for('user.settings'))
+    flash('Acesso adm para configurações de funcionário.')
+    return render_template('settingsDFA.html', user=current_user)
+    
+    
+##################################################################################
+# route secret                                                                ####
+##################################################################################
 @user_bp.route('/admSecret')
 @login_required
 def admSecret():
-    # Somente admin: username=root e senha= CotaGO@adm
+    # Somente admin: username=root e senha= CotaGO@2adm
     # (a senha é comparada com o hash salvo no banco)
     if (
         getattr(current_user, 'username', None) == 'root'
@@ -1101,4 +1356,65 @@ def admSecret():
 
     flash('Acesso negado: rota administrativa.', 'error')
     return redirect(url_for('index'))
+
+@user_bp.route('/api/usuarios', methods=['GET'])
+@login_required
+def api_usuarios():
+    """Lista todos os usuários (exceto root)"""
+    if (
+        getattr(current_user, 'username', None) != 'root'
+        or not check_password_hash(getattr(current_user, 'password', ''), 'CotaGO@2adm')
+    ):
+        return jsonify({'success': False, 'msg': 'Acesso negado'}), 403
+    
+    usuarios = Usuario.query.filter(Usuario.username != 'root').order_by(Usuario.username).all()
+    usuarios_data = []
+    
+    for u in usuarios:
+        usuarios_data.append({
+            'id': u.id,
+            'username': u.username,
+            'email': u.email,
+            'cpf': u.cpf,
+            'agencia_enabled': u.agencia_enabled,
+            'xp': u.xp,
+            'level': u.level
+        })
+    
+    return jsonify({'success': True, 'usuarios': usuarios_data})
+
+@user_bp.route('/api/toggle-agencia', methods=['POST'])
+@login_required
+def api_toggle_agencia():
+    """Alterna permissão de modo agência para um usuário"""
+    if (
+        getattr(current_user, 'username', None) != 'root'
+        or not check_password_hash(getattr(current_user, 'password', ''), 'CotaGO@2adm')
+    ):
+        return jsonify({'success': False, 'msg': 'Acesso negado'}), 403
+    
+    data = request.get_json()
+    usuario_id = data.get('usuario_id')
+    
+    if not usuario_id:
+        return jsonify({'success': False, 'msg': 'ID do usuário não fornecido'}), 400
+    
+    usuario = Usuario.query.get(usuario_id)
+    if not usuario or usuario.username == 'root':
+        return jsonify({'success': False, 'msg': 'Usuário não encontrado'}), 404
+    
+    try:
+        usuario.agencia_enabled = not usuario.agencia_enabled
+        db.session.commit()
+        
+        return jsonify({
+            'success': True,
+            'msg': f"Modo agência {'liberado' if usuario.agencia_enabled else 'bloqueado'} para {usuario.username}",
+            'agencia_enabled': usuario.agencia_enabled,
+            'usuario_id': usuario.id
+        })
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'success': False, 'msg': str(e)}), 500
+
 # route secret

@@ -26,7 +26,7 @@
         <div class="produtos-grid">
 
             <!-- Card 1 -->
-            <div class="produto-card">
+            <div class="produto-card" data-programa="american">
                 <div class="avatar-wrapper avatar-bg-white" style="padding: 10px;">
                     <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/American Airlines.png') }}"
                         alt="American Airlines" style="object-fit: contain; transform: scale(1.3);">
@@ -34,13 +34,21 @@
                 <h3>American Airlines</h3>
                 <p>"Great is what we're going for."</p>
                 <div class="card-actions">
-                    <button class="btn-primary-purple"><i class="bi bi-info-circle"></i> Ver Mais Informações</button>
-                    <button class="btn-outline-white"><i class="bi bi-link-45deg"></i> Acesso Rápido</button>
+                    <button class="btn-primary-purple"><i class="bi bi-info-circle"></i> Milhas</button>
+                    <button class="btn-outline-white"><i class="bi bi-link-45deg"></i> Valor do milheiro</button>
+                </div>
+                <div class="entrada_Milhas" hidden>
+                    <input type="number">
+                    <button class="btn-salve-milhas">Salvar</button>
+                </div>
+                <div class="entrada_de_valor" hidden>
+                    <input type= "number">
+                    <button class="btn-save">Salvar</button>
                 </div>
             </div>
 
             <!-- Card 2 -->
-            <div class="produto-card">
+            <div class="produto-card" data-programa="azul_interlines">
                 <div class="avatar-wrapper avatar-bg-white" style="padding: 10px;">
                     <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/Azul_airlanes_logo.png') }}"
                         alt="Azul Interlines" style="object-fit: contain; transform: scale(1.5); background: #061F40;">
@@ -51,10 +59,18 @@
                     <button class="btn-primary-purple"><i class="bi bi-info-circle"></i> Ver Mais Informações</button>
                     <button class="btn-outline-white"><i class="bi bi-link-45deg"></i> Acesso Rápido</button>
                 </div>
+                <div class="entrada_Milhas" hidden>
+                    <input type="number">
+                    <button class="btn-salve-milhas">Salvar</button>
+                </div>
+                <div class="entrada_de_valor" hidden>
+                    <input type= "number">
+                    <button class="btn-save">Salvar</button>
+                </div>
             </div>
 
             <!-- Card 3 -->
-            <div class="produto-card">
+            <div class="produto-card" data-programa="tudoazul">
                 <div class="avatar-wrapper avatar-bg-white" style="padding: 10px;">
                     <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/Azul_Brazilian_Airlines-Logo.png') }}"
                         alt="Azul" style="object-fit: contain; transform: scale(1.5);">
@@ -65,10 +81,18 @@
                     <button class="btn-primary-purple"><i class="bi bi-info-circle"></i> Ver Mais Informações</button>
                     <button class="btn-outline-white"><i class="bi bi-link-45deg"></i> Acesso Rápido</button>
                 </div>
+                <div class="entrada_Milhas" hidden>
+                    <input type="number">
+                    <button class="btn-salve-milhas">Salvar</button>
+                </div>
+                <div class="entrada_de_valor" hidden>
+                    <input type= "number">
+                    <button class="btn-save">Salvar</button>
+                </div>
             </div>
 
             <!-- Card 4 -->
-            <div class="produto-card">
+            <div class="produto-card" data-programa="iberia">
                 <div class="avatar-wrapper avatar-bg-white" style="padding: 10px;">
                     <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/Iberia_airlines-Logo.png') }}"
                         alt="Ibéria" style="object-fit: contain; transform: scale(1.7);">
@@ -79,10 +103,18 @@
                     <button class="btn-primary-purple"><i class="bi bi-info-circle"></i> Ver Mais Informações</button>
                     <button class="btn-outline-white"><i class="bi bi-link-45deg"></i> Acesso Rápido</button>
                 </div>
+                <div class="entrada_Milhas" hidden>
+                    <input type="number">
+                    <button class="btn-salve-milhas">Salvar</button>
+                </div>
+                <div class="entrada_de_valor" hidden>
+                    <input type= "number">
+                    <button class="btn-save">Salvar</button>
+                </div>
             </div>
 
             <!-- Card 5 -->
-            <div class="produto-card">
+            <div class="produto-card" data-programa="latam">
                 <div class="avatar-wrapper avatar-bg-white" style="padding: 10px;">
                     <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/Latam-logo.png') }}" alt="Latam"
                         style="object-fit: contain; transform: scale(1.2);">
@@ -93,10 +125,18 @@
                     <button class="btn-primary-purple"><i class="bi bi-info-circle"></i> Ver Mais Informações</button>
                     <button class="btn-outline-white"><i class="bi bi-link-45deg"></i> Acesso Rápido</button>
                 </div>
+                <div class="entrada_Milhas" hidden>
+                    <input type="number">
+                    <button class="btn-salve-milhas">Salvar</button>
+                </div>
+                <div class="entrada_de_valor" hidden>
+                    <input type= "number">
+                    <button class="btn-save">Salvar</button>
+                </div>
             </div>
 
             <!-- Card 6 -->
-            <div class="produto-card">
+            <div class="produto-card" data-programa="smiles">
                 <div class="avatar-wrapper avatar-bg-white" style="padding: 10px;">
                     <img src="{{ url_for('static', filename='img/ICON_Companhia_Aeria/Gol_Smiles_logo.png') }}"
                         alt="Smiles" style="object-fit: contain; transform: scale(1.2);">
@@ -107,10 +147,20 @@
                     <button class="btn-primary-purple"><i class="bi bi-info-circle"></i> Ver Mais Informações</button>
                     <button class="btn-outline-white"><i class="bi bi-link-45deg"></i> Acesso Rápido</button>
                 </div>
+                <div class="entrada_Milhas" hidden>
+                    <input type="number">
+                    <button class="btn-salve-milhas">Salvar</button>
+                </div>
+                <div class="entrada_de_valor" hidden>
+                    <input type= "number">
+                    <button class="btn-save">Salvar</button>
+                </div>
             </div>
 
         </div>
     </div>
+
+    <script src="{{ url_for('static', filename='Script/MilheiroValor.js') }}"></script>
 </body>
 {% endblock body %}
 {% endblock content %}

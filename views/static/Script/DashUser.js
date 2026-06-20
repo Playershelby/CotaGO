@@ -233,6 +233,7 @@
 
     //Menu Dropdown
     document.addEventListener('DOMContentLoaded', function () {
+        localStorage.setItem('last_dashboard', window.location.href);
         const icon = document.getElementById('icon_down');
         const linksNav = document.querySelector('.links-nav');
 
@@ -690,25 +691,74 @@
     });
 
     // --- Sistema de Check-in Diário ---
+    function updateXpUI(newXp, newLevel) {
+        const xpContainer = document.getElementById('xp-container');
+        if (!xpContainer) return;
+
+        xpContainer.style.setProperty('--progress', (newXp % 100) + '%');
+
+        const xpText = document.getElementById('xp-text');
+        if (xpText) xpText.innerHTML = `<span>${newXp % 100}</span> / 100 XP para o nível ${newLevel + 1}`;
+
+        const xpTotalText = document.getElementById('xp-total-text');
+        if (xpTotalText) xpTotalText.textContent = `${newXp} XP Total`;
+
+        const xpLevelText = document.getElementById('xp-level-text');
+        if (xpLevelText) xpLevelText.textContent = `Nível ${newLevel}`;
+
+        const levelText = document.getElementById('LevelText');
+        if (levelText) levelText.innerText = `${newLevel}`;
+    }
+
+    function openWeeklyBonusModal(bonusXp) {
+        const modal = document.getElementById('weekly-bonus-modal');
+        if (!modal) return;
+
+        const txt = document.getElementById('weekly-bonus-text');
+        if (txt) txt.textContent = `Loot recebido: +${bonusXp} XP na sua barra!`;
+
+        modal.style.display = 'flex';
+
+        const closeBtn = document.getElementById('weekly-bonus-close');
+        const closeFn = () => {
+            modal.style.display = 'none';
+            if (closeBtn) closeBtn.removeEventListener('click', closeFn);
+        };
+
+        if (closeBtn) closeBtn.addEventListener('click', closeFn);
+    }
+
+    function loadConfettiIfNeededAndFire() {
+        const fire = () => {
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#FFD700', '#C0C0C0', '#cd7f32', '#428bca', '#5cb85c']
+            });
+        };
+
+        if (typeof confetti === 'function') {
+            fire();
+        } else {
+            const script = document.createElement('script');
+            script.src = "https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js";
+            script.onload = fire;
+            document.head.appendChild(script);
+        }
+    }
+
     function initCheckinDiario() {
         const today = new Date();
-        // getDay() retorna 0 (Domingo) a 6 (Sábado).
-        // Mapeamos para 1 (Segunda) a 7 (Domingo)
         let currentDayOfWeek = today.getDay();
         let checkinDayIndex = currentDayOfWeek === 0 ? 7 : currentDayOfWeek;
 
-        // Encontrar a Segunda-feira da semana atual
         const monday = new Date(today);
         monday.setDate(today.getDate() - checkinDayIndex + 1);
 
         const monthNames = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
         const dayNames = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
-
-        // Criar chave única para o usuário e a semana atual
-        const mondayStr = monday.toISOString().split('T')[0];
-        const userId = "{{ user.id if user else 'guest' }}";
-        const checkinKey = `checkin_${userId}_${mondayStr}`;
-        let checkedInDays = JSON.parse(localStorage.getItem(checkinKey) || '[]');
+        const dailyRewards = [5, 5, 5, 5, 5, 10, 20];
 
         for (let i = 1; i <= 7; i++) {
             const itemDate = new Date(monday);
@@ -717,78 +767,79 @@
             const dateString = `${itemDate.getDate()} ${monthNames[itemDate.getMonth()]}`;
             const checkinItem = document.querySelector(`.checkin-item:nth-child(${i})`);
 
-            if (checkinItem) {
-                const dateEl = checkinItem.querySelector('.checkin-date');
-                const infoEl = checkinItem.querySelector('.checkin-info');
+            if (!checkinItem) continue;
 
-                if (dateEl) dateEl.textContent = dateString;
-                if (infoEl) infoEl.textContent = dayNames[i - 1];
+            const dateEl = checkinItem.querySelector('.checkin-date');
+            const infoEl = checkinItem.querySelector('.checkin-info');
+            const btn = checkinItem.querySelector('.checkin-btn');
 
-                const btn = checkinItem.querySelector('.checkin-btn');
-                if (btn) {
-                    const isCheckedIn = checkedInDays.includes(i);
+            if (dateEl) dateEl.textContent = dateString;
+            if (infoEl) infoEl.textContent = `${dayNames[i - 1]} • ${dailyRewards[i - 1]} XP`;
+            if (!btn) continue;
 
-                    if (isCheckedIn) {
+            if (i < checkinDayIndex) {
+                btn.disabled = true;
+                btn.textContent = "Expirado";
+                continue;
+            }
+
+            if (i > checkinDayIndex) {
+                btn.disabled = true;
+                btn.textContent = "Bloqueado";
+                continue;
+            }
+
+            // Dia atual: permite resgate no backend
+            btn.disabled = false;
+            btn.textContent = "Check-in";
+
+            btn.onclick = function () {
+                fetch('/user/api/ticket-diario/resgatar', { method: 'POST' })
+                    .then(async (res) => {
+                        const data = await res.json();
+                        if (!res.ok || !data.success) {
+                            if (data && data.already_claimed_today) {
+                                btn.disabled = true;
+                                btn.textContent = "Resgatado";
+                                btn.classList.add("claimed");
+                                customAlert(data.msg || 'Ticket já resgatado hoje.');
+                                return null;
+                            }
+                            throw new Error((data && data.msg) || 'Falha ao resgatar ticket diário.');
+                        }
+                        return data;
+                    })
+                    .then((data) => {
+                        if (!data) return;
+
                         btn.disabled = true;
                         btn.textContent = "Resgatado";
                         btn.classList.add("claimed");
-                    } else if (i === checkinDayIndex) {
-                        btn.disabled = false;
-                        btn.textContent = "Check-in";
 
-                        // Lógica de clique simulada (até você conectar o backend)
-                        btn.onclick = function () {
+                        updateXpUI(data.xp, data.level);
+
+                        if (typeof showToast !== 'undefined') {
+                            showToast('completed', 'Ticket Diário Resgatado', `+${data.daily_xp} XP adicionado imediatamente!`);
+                        }
+
+                        const audio = new Audio("{{ url_for('static', filename='audio/Avião_sound_effects.mp3') }}");
+                        audio.play().catch(e => console.error("Erro ao tocar áudio:", e));
+
+                        loadConfettiIfNeededAndFire();
+
+                        if (data.weekly_bonus_awarded) {
+                            openWeeklyBonusModal(data.bonus_xp || 0);
                             if (typeof showToast !== 'undefined') {
-                                showToast('completed', 'Check-in Diário', `Check-in de ${dayNames[i - 1]} resgatado com sucesso!`);
-                            } else {
-                                alert(`Check-in de ${dayNames[i - 1]} resgatado com sucesso!`);
+                                showToast('accepted', 'Bônus Semanal', `Loot especial: +${data.bonus_xp || 0} XP!`);
                             }
-                            btn.disabled = true;
-                            btn.textContent = "Resgatado";
-                            btn.classList.add("claimed");
-
-                            // Salvar no localStorage
-                            checkedInDays.push(i);
-                            localStorage.setItem(checkinKey, JSON.stringify(checkedInDays));
-
-                            // Toca o som do avião
-                            const audio = new Audio("{{ url_for('static', filename='audio/Avião_sound_effects.mp3') }}");
-                            audio.play().catch(e => console.error("Erro ao tocar áudio:", e));
-
-                            // Animação de confetes
-                            if (typeof confetti === 'function') {
-                                confetti({
-                                    particleCount: 150,
-                                    spread: 70,
-                                    origin: { y: 0.6 },
-                                    colors: ['#FFD700', '#C0C0C0', '#cd7f32', '#428bca', '#5cb85c']
-                                });
-                            } else {
-                                // Carrega a biblioteca caso ainda não exista
-                                const script = document.createElement('script');
-                                script.src = "https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js";
-                                script.onload = function () {
-                                    confetti({
-                                        particleCount: 150,
-                                        spread: 70,
-                                        origin: { y: 0.6 },
-                                        colors: ['#FFD700', '#C0C0C0', '#cd7f32', '#428bca', '#5cb85c']
-                                    });
-                                };
-                                document.head.appendChild(script);
-                            }
-                        };
-                    } else if (i < checkinDayIndex) {
-                        btn.disabled = true;
-                        btn.textContent = "Expirado";
-                    } else {
-                        btn.disabled = true;
-                        btn.textContent = "Bloqueado";
-                    }
-                }
-            }
+                        }
+                    })
+                    .catch((err) => {
+                        console.error(err);
+                        customAlert(err.message || 'Erro ao resgatar ticket diário.');
+                    });
+            };
         }
-
     }
 
     // Lógica para marcar/desmarcar "Todas" as companhias no modal de resposta

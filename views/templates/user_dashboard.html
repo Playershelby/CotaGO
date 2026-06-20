@@ -10,9 +10,6 @@
 {% endblock head %}
 
 {% block content %}
-<script>
-    localStorage.setItem('last_dashboard', window.location.href);
-</script>
 {% block body %}
 
 <head>
@@ -26,8 +23,8 @@
                     <img src="{{ url_for('static', filename='img/Perfil.png') }}" alt="img">
                     {% endif %}
                 </div>
-                <p id="PerfilName">{{ user.username }}</p>
-                <p id="PerfilLevel">
+                <p id="PerfilName" class="pr-40">{{ user.username }}</p>
+                <p id="PerfilLevel" class="pr-40">
                     <span id="LevelText">{{ user.level|default(1) }}</span>
 
                 </p>
@@ -36,12 +33,12 @@
             </div>
 
             <!-- Area Direita da Navbar -->
-            <div class="absolute right-0 pr-6 flex items-center h-full">
+            <div class="absolute right-32 pr-6 flex items-center h-full">
                 <!-- Saldo exibido na navbar (Lado Direito) -->
                 <a href="/user/settings/pagamentos" class="no-decoration">
                     <div class="saldo">
                         <i class="fas fa-wallet text-green-400 mr-2 text-sm"></i>
-                        <span class="text-white font-bold text-sm tracking-wide">R$ {{ "%.2f"|format(user.balance or 0)
+                        <span class="text-white font-bold text-sm tracking-wide">R$ {{ (user.balance or 0) | round(2)
                             }}</span>
                     </div>
                 </a>
@@ -71,8 +68,11 @@
 
     <!--Banner-ads-->
     <div class="liquid-glass BanneerAnuncio mt-6 mb-8" style="padding: 0;">
-        <img src="{{ url_for('static', filename='img/banner_aviao.png') }}" alt="banner-ads"
-            class="w-full h-full object-cover">
+        <div class="bannerSlide">
+            <img src="{{ url_for('static', filename='img/banner_aviao.png') }}" alt="banner-ads" class="w-full h-full object-cover">
+            <img src="{{ url_for('static', filename='img/banner_aviao2.jpg') }}" alt="banner-ads" class="w-full h-full object-cover">
+            <img src="{{ url_for('static', filename='img/banner.png') }}" alt="banner-ads" class="w-full h-full object-cover">
+        </div>
     </div>
 
     <!-- Botão Fixo para abrir o Ranking -->
@@ -103,8 +103,8 @@
                     <div class="flex items-center gap-4">
                         <i class="fas fa-medal ranking-medal"></i>
                         <div class="flex flex-col">
-                            <span class="text-lg text-white font-bold">{{ rank_user.nick }}</span>
-                            <span class="text-xs text-green-400 font-bold uppercase tracking-wider">Nível {{
+                            <span class="text-xs text-white font-bold">{{ rank_user.nick }}</span>
+                            <span class="text-lg text-green-400 font-bold uppercase tracking-wider">Nível {{
                                 rank_user.level|default(1) }}</span>
                         </div>
                     </div>
@@ -122,8 +122,8 @@
                     <div class="flex items-center gap-4">
                         <i class="fas fa-medal ranking-medal silver"></i>
                         <div class="flex flex-col">
-                            <span class="text-lg text-white font-bold">{{ rank_user.nick }}</span>
-                            <span class="text-xs text-green-400 font-bold uppercase tracking-wider">Nível {{
+                            <span class="text-xs text-white font-bold">{{ rank_user.nick }}</span>
+                            <span class="text-lg text-green-400 font-bold uppercase tracking-wider">Nível {{
                                 rank_user.level|default(1) }}</span>
                         </div>
                     </div>
@@ -141,8 +141,8 @@
                     <div class="flex items-center gap-4">
                         <i class="fas fa-medal ranking-medal bronze"></i>
                         <div class="flex flex-col">
-                            <span class="text-lg text-white font-bold">{{ rank_user.nick }}</span>
-                            <span class="text-xs text-green-400 font-bold uppercase tracking-wider">Nível {{
+                            <span class="text-xs text-white font-bold">{{ rank_user.nick }}</span>
+                            <span class="text-lg text-green-400 font-bold uppercase tracking-wider">Nível {{
                                 rank_user.level|default(1) }}</span>
                         </div>
                     </div>
@@ -158,7 +158,7 @@
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-4">
                         <div
-                            style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); width: 2rem; height: 2rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #9CA3AF;">
+                            style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); width: 2rem; height: 2rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #9CA3AF;">
                             {{ loop.index }}</div>
                         <div class="flex flex-col">
                             <span class="text-base text-silver-200 font-medium">{{ rank_user.nick }}</span>
@@ -366,8 +366,15 @@
                         <h4 class="text-indigo-300 font-bold mb-4 flex items-center text-xl"><i
                                 class="fas fa-list-ul mr-2"></i> Detalhes do Pedido</h4>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-base text-silver-300">
-                            {% set ns = namespace(bagagens='(Não informado)', flex_ida='', flex_volta='',
-                            origem_volta='', destino_volta='') %}
+                            {% set ns = namespace(
+                                bagagens='(Não informado)',
+                                flex_ida='',
+                                flex_volta='',
+                                origem_volta='',
+                                destino_volta='',
+                                milhas='',
+                                voos_diretos=False
+                            ) %}
                             {% set obs_real = cot.observacao|default('', true)|string %}
 
                             {% if '[Detalhes Adicionais:' in obs_real %}
@@ -375,16 +382,13 @@
                             {% set obs_real = parts[0]|trim %}
                             {% set str_detalhes = parts[1].replace(']', '') %}
                             {% for item in str_detalhes.split(' | ') %}
-                            {% if 'Bagagens:' in item %}{% set ns.bagagens = item.split('Bagagens: ')[1]|trim %}{% endif
-                            %}
-                            {% if 'Origem (Volta):' in item %}{% set ns.origem_volta = item.split('Origem (Volta):
-                            ')[1]|trim %}{% endif %}
-                            {% if 'Destino (Volta):' in item %}{% set ns.destino_volta = item.split('Destino (Volta):
-                            ')[1]|trim %}{% endif %}
-                            {% if 'Flex. Ida:' in item %}{% set ns.flex_ida = item.split('Flex. Ida: ')[1]|trim %}{%
-                            endif %}
-                            {% if 'Flex. Volta:' in item %}{% set ns.flex_volta = item.split('Flex. Volta: ')[1]|trim
-                            %}{% endif %}
+                            {% if 'Bagagens:' in item %}{% set ns.bagagens = item.split('Bagagens: ')[1]|trim %}{% endif %}
+                            {% if 'Origem (Volta):' in item %}{% set ns.origem_volta = item.split('Origem (Volta): ')[1]|trim %}{% endif %}
+                            {% if 'Destino (Volta):' in item %}{% set ns.destino_volta = item.split('Destino (Volta): ')[1]|trim %}{% endif %}
+                            {% if 'Flex. Ida:' in item %}{% set ns.flex_ida = item.split('Flex. Ida: ')[1]|trim %}{% endif %}
+                            {% if 'Flex. Volta:' in item %}{% set ns.flex_volta = item.split('Flex. Volta: ')[1]|trim %}{% endif %}
+                            {% if 'Milhas:' in item %}{% set ns.milhas = item.split('Milhas: ')[1]|trim %}{% endif %}
+                            {% if 'Filtro: Voos Diretos' in item %}{% set ns.voos_diretos = True %}{% endif %}
                             {% endfor %}
                             {% endif %}
 
@@ -452,11 +456,29 @@
                                 </p>
                             </div>
                             <div>
-                                <p class="text-white/50 mb-1 text-sm uppercase tracking-wider">Preferencia
+                                <p class="text-white/50 mb-1 text-sm uppercase tracking-wider">Preferência</p>
+
+                                {% set air = (cot.consolidadoras or '')|replace('Todas,', '')|replace(',Todas', '')|replace('Todas', '')|trim(', ') %}
+
+                                <p class="font-medium text-yellow-400">
+                                    <i class="fas fa-star text-yellow-500 w-5"></i>
+                                    Companhia marcada: {{ air if air else 'Livre' }}
                                 </p>
-                                <p class="font-medium text-yellow-400"><i class="fas fa-star text-yellow-500 w-5"></i>
-                                    {% set air = (cot.consolidadoras or '')|replace('Todas,', '')|replace(',Todas', '')|replace('Todas', '')|trim(', ') %}
-                                    {{ air if air else 'Livre' }}</p>
+
+                                <p class="font-medium text-white mt-1">
+                                    <i class="fas fa-coins text-yellow-400 w-5"></i>
+                                    Milheiro:
+                                    {% if ns.milhas %}
+                                        Sim{% if ns.milhas %} ({{ ns.milhas }}){% endif %}
+                                    {% else %}
+                                        Não
+                                    {% endif %}
+                                </p>
+
+                                <p class="font-medium text-white mt-1">
+                                    <i class="fas fa-route text-indigo-400 w-5"></i>
+                                    Voos diretos: {{ 'Sim' if ns.voos_diretos else 'Não' }}
+                                </p>
                             </div>
                             {% if obs_real %}
                             <div class="md:col-span-3 bg-indigo-900/20 border border-indigo-500/20 p-4 rounded-lg mt-2">
@@ -754,7 +776,7 @@
         </div>
     </div>
     <!-- Sistema de checkin-diario-->
-    <div class="container-checkin-diario">
+    <div class="container-checkin-diario" id="checkin-wrapper" data-user-id="{{ user.id }}" data-user-xp="{{ user.xp|default(0) }}" data-user-level="{{ user.level|default(1) }}">
         <h2 class="text-2xl font-bold silver-gradient mb-4" style="text-align: center; margin-bottom: 30px;">Resgate seu
             Ticket Diário</h2>
         <div class="chekin-timeline">
@@ -838,6 +860,24 @@
         </div>
     </div>
 
+    <!-- Popup de bônus semanal -->
+    <div id="weekly-bonus-modal"
+        style="display:none; position: fixed; inset: 0; z-index: 99999; align-items:center; justify-content:center; padding: 16px;">
+        <div id="weekly-bonus-backdrop"
+            style="position:absolute; inset:0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);"></div>
+        <div
+            style="position:relative; z-index:2; width:min(92vw, 420px); border-radius:20px; border:1px solid rgba(255,255,255,.2); background:rgba(10,10,20,.85); box-shadow:0 10px 40px rgba(0,0,0,.45); padding:20px; text-align:center;">
+            <h3 style="margin:0 0 8px; color:#fff; font-size:1.25rem; font-weight:800;">🎉 Bônus Semanal Conquistado!</h3>
+            <p id="weekly-bonus-text" style="margin:0 0 12px; color:#d1d5db;">Você recebeu um loot especial de XP.</p>
+            <img src="https://media.giphy.com/media/3o6fJ1BM7R2EBRDnxK/giphy.gif" alt="Loot animado"
+                style="width:100%; max-width:260px; border-radius:14px; margin: 0 auto 14px; display:block;">
+            <button id="weekly-bonus-close"
+                style="border:none; border-radius:10px; padding:10px 16px; font-weight:700; color:#fff; background:linear-gradient(135deg,#7c3aed,#2563eb); cursor:pointer;">
+                Coletar
+            </button>
+        </div>
+    </div>
+
 </main>
 <!-- Footer -->
 <footer class="container-footer">
@@ -887,5 +927,5 @@
 {% endblock content %}
 
 {% block script %}
-<script src="{{ url_for('static', filename='Script/DashUser.js') }}"></script>
+    <script src="{{ url_for('static', filename='Script/DashUser.js') }}"></script>
 {%endblock script %}

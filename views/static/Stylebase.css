@@ -52,6 +52,57 @@ body {
     z-index: 0;
 }
 
+/* ===== Theme Claro (apenas fundo da página como solicitado) ===== */
+body.theme-light {
+    /* offwhite */
+    background: #faf9f6 !important;
+}
+
+body.theme-light .theme-toggle-btn {
+    background: #faf9f6;
+    color: #333;
+    border: 1px solid #ccc;
+}
+
+body.theme-light .theme-toggle-btn:hover {
+    background: #eee;
+}
+
+body.theme-dark .theme-toggle-btn {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+body.theme-dark .theme-toggle-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* Button Style for Theme Toggle */
+.theme-toggle-btn {
+    position: fixed;
+    top: 1%;
+    right: 20px;
+    z-index: 9999;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+/* Garantir que o tema dark (padrão) mantém a configuração original */
+body.theme-dark {
+    background: var(--gradient-dark) !important;
+}
+
+
 /* ===== Tipografia Refinada ===== */
 h1,
 h2,

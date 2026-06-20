@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Controle de Funcionários da Agência{% endblock title %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='StyleDFA.css') }}">
+{% endblock head %}
+
+{% block content %}
+{% block body %}
+
+<div class="dfa-page">
+    <header class="dfa-header">
+        <h1>Controle de Funcionários da Agência</h1>
+        <p>Cadastre, acompanhe e gerencie os funcionários vinculados à agência.</p>
+    </header>
+
+    <section class="dfa-metrics" id="dfaMetrics">
+        <article class="metric-card">
+            <h3>Total de Funcionários</h3>
+            <strong id="metricTotal">0</strong>
+        </article>
+        <article class="metric-card">
+            <h3>Ativos</h3>
+            <strong id="metricAtivos">0</strong>
+        </article>
+        <article class="metric-card">
+            <h3>Inativos</h3>
+            <strong id="metricInativos">0</strong>
+        </article>
+        <article class="metric-card">
+            <h3>Cargos Cadastrados</h3>
+            <strong id="metricCargos">0</strong>
+        </article>
+    </section>
+
+    <section class="dfa-grid">
+        <article class="dfa-card">
+            <h2 id="formTitle">Cadastrar Funcionário</h2>
+            <form id="employeeForm" class="dfa-form">
+                <input type="hidden" id="employeeId">
+
+                <label for="employeeName">Nome completo</label>
+                <input type="text" id="employeeName" placeholder="Ex.: Maria Oliveira" required>
+
+                <label for="employeeEmail">E-mail</label>
+                <input type="email" id="employeeEmail" placeholder="Ex.: maria@agencia.com" required>
+
+                <label for="employeeRole">Cargo</label>
+                <input type="text" id="employeeRole" placeholder="Ex.: Consultor(a) de Vendas" required>
+
+                <label for="employeeStatus">Status</label>
+                <select id="employeeStatus" required>
+                    <option value="Ativo">Ativo</option>
+                    <option value="Inativo">Inativo</option>
+                </select>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary" id="btnSave">Salvar Funcionário</button>
+                    <button type="button" class="btn-secondary" id="btnCancelEdit" hidden>Cancelar edição</button>
+                </div>
+            </form>
+        </article>
+
+        <article class="dfa-card">
+            <div class="list-header">
+                <h2>Funcionários Cadastrados</h2>
+                <input type="text" id="searchEmployee" placeholder="Buscar por nome, e-mail ou cargo">
+            </div>
+
+            <div class="table-wrapper">
+                <table class="employee-table">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>E-mail</th>
+                            <th>Cargo</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="employeeTableBody">
+                        <tr>
+                            <td colspan="5" class="empty-state">Nenhum funcionário cadastrado.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+
+    <div class="dfa-footer-actions">
+        <a class="btn-back" href="/user/settings">
+            <i class="bi bi-arrow-left"></i> Voltar para Configurações
+        </a>
+    </div>
+</div>
+
+{% endblock body %}
+{% block script %}
+    <script src="{{ url_for('static', filename='Script/SettingsDFA.js') }}"></script>
+{% endblock script %}
+
+{% endblock content %}

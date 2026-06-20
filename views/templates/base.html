@@ -6,11 +6,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="{{ url_for('static', filename='Stylebase.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="icon" href="{{ url_for('static', filename='img/LogoGO.png') }}" type="image/png">
     {% endblock %}
 </head>
 
 <body>
+    <!-- Botão global de alternar tema (modo escuro/claro) -->
+    <button id="btn-theme-toggle" class="theme-toggle-btn" title="Alternar modo claro/escuro" aria-label="Alternar modo claro/escuro">
+        <i class="fas fa-moon" id="theme-icon"></i>
+    </button>
+
     {% block flash_messages %}
     <!--Mensagens Flash-->
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -38,93 +44,14 @@
     </header>
     {% endblock %}
 
-    <script>
-        // Sistema Global de Som para Notificações Flash
-        document.addEventListener('DOMContentLoaded', function() {
-            const hasFlashMessage = document.querySelector('.flash-container');
-            if (hasFlashMessage) {
-                try {
-                    // API de áudio nativa do navegador (Gera som no computador sem arquivos extras!)
-                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                    const osc = audioCtx.createOscillator();
-                    const gainNode = audioCtx.createGain();
-                    
-                    osc.type = 'sine';
-                    // Frequências para um "Ding" característico e dinâmico de Pop-ups
-                    osc.frequency.setValueAtTime(800, audioCtx.currentTime); 
-                    osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1); 
-                    
-                    // Envelope do Som (Aumento rápido e descida suave)
-                    gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
-                    gainNode.gain.linearRampToValueAtTime(0.4, audioCtx.currentTime + 0.05); // volume chega a 40%
-                    gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6); // vai abaixando até zero
-                    
-                    osc.connect(gainNode);
-                    gainNode.connect(audioCtx.destination);
-                    
-                    // Toca a partitura instantaneamente
-                    osc.start();
-                    osc.stop(audioCtx.currentTime + 0.6);
-                } catch(e) {
-                    console.log('Notificação silenciosa (interaja mais com a tela para habilitar autoplay na sessão)');
-                }
-            }
-        });
-    </script>
-
     <!-- Toast Container (SPA Realtime Notifications) -->
     <div class="toast-container" id="toast-container"></div>
 
-    <script>
-        // ==========================================
-        // Sistema Global de Toast Notifications
-        // ==========================================
-        function showToast(type, title, message) {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-
-            const icons = {
-                'new-quote': 'fas fa-bell',
-                'completed': 'fas fa-check-double',
-                'accepted': 'fas fa-handshake',
-                'cancelled': 'fas fa-exclamation-triangle'
-            };
-
-            const toast = document.createElement('div');
-            toast.className = `toast toast-${type}`;
-            toast.style.position = 'relative';
-            toast.innerHTML = `
-                <div class="toast-icon">
-                    <i class="${icons[type] || 'fas fa-info-circle'}"></i>
-                </div>
-                <div class="toast-body">
-                    <div class="toast-title">${title}</div>
-                    <p class="toast-message">${message}</p>
-                </div>
-                <div class="toast-progress">
-                    <div class="toast-progress-bar"></div>
-                </div>
-            `;
-
-            // Click to dismiss early
-            toast.addEventListener('click', () => {
-                toast.classList.add('toast-exit');
-                setTimeout(() => toast.remove(), 400);
-            });
-
-            container.appendChild(toast);
-
-            // Auto-dismiss after 5s
-            setTimeout(() => {
-                if (toast.parentElement) {
-                    toast.classList.add('toast-exit');
-                    setTimeout(() => toast.remove(), 400);
-                }
-            }, 5000);
-        }
-    </script>
-
+    <script src="{{ url_for('static', filename='Script/Common.js') }}"></script>
+    <script src="{{ url_for('static', filename='Script/Auth.js') }}"></script>
+    <script src="{{ url_for('static', filename='Script/ThemeToggle.js') }}"></script>
     {% block script %}{% endblock %}
 </body>
+
 
 </html>

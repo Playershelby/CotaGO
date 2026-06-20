@@ -1,7 +1,11 @@
     // ==== MENU DO USUÁRIO ====
     document.addEventListener('DOMContentLoaded', function () {
+        localStorage.setItem('last_dashboard', window.location.href);
+
         const icon = document.getElementById('icon_down');
         const linksNav = document.querySelector('.links-nav');
+
+        if (!icon || !linksNav) return;
 
         icon.addEventListener('click', function () {
             const visible = linksNav.classList.toggle('visible');
@@ -25,44 +29,48 @@
     });
 
     // dropdown pop-up filter
-    const iconFilter = document.getElementById("icon_filter");
-    const filterBox = document.querySelector(".filter-box");
+    document.addEventListener('DOMContentLoaded', function () {
+        const iconFilter = document.getElementById("icon_filter");
+        const filterBox = document.querySelector(".filter-box");
 
-    function openFilter() {
-        filterBox.classList.remove("hidden");
-    }
+        if (!iconFilter || !filterBox) return;
 
-    function closeFilter() {
-        filterBox.classList.add("hidden");
-    }
+        function openFilter() {
+            filterBox.classList.remove("hidden");
+        }
 
-    function isOpen() {
-        return !filterBox.classList.contains("hidden");
-    }
+        function closeFilter() {
+            filterBox.classList.add("hidden");
+        }
 
-    iconFilter.addEventListener("click", (e) => {
-        e.stopPropagation();
-        isOpen() ? closeFilter() : openFilter();
-    });
+        function isOpen() {
+            return !filterBox.classList.contains("hidden");
+        }
 
-    // clicar dentro do popup nao fecha
-    filterBox.addEventListener("click", (e) => {
-        e.stopPropagation();
-    });
+        iconFilter.addEventListener("click", (e) => {
+            e.stopPropagation();
+            isOpen() ? closeFilter() : openFilter();
+        });
 
-    // clicar fora fecha
-    document.addEventListener("click", (e) => {
-        if (!isOpen()) return;
+        // clicar dentro do popup nao fecha
+        filterBox.addEventListener("click", (e) => {
+            e.stopPropagation();
+        });
 
-        const clickedOutside =
-            !filterBox.contains(e.target) && e.target !== iconFilter;
+        // clicar fora fecha
+        document.addEventListener("click", (e) => {
+            if (!isOpen()) return;
 
-        if (clickedOutside) closeFilter();
-    });
+            const clickedOutside =
+                !filterBox.contains(e.target) && e.target !== iconFilter;
 
-    // opcional: ESC fecha
-    document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeFilter();
+            if (clickedOutside) closeFilter();
+        });
+
+        // opcional: ESC fecha
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeFilter();
+        });
     });
 
     // Buscar Cotações
@@ -88,6 +96,10 @@
                 } else {
                     divalters[0].setAttribute('hidden', '');
                 }
+                // Recalcular preço ao mudar múltiplos aeroportos
+                if (typeof calcularPrecoCotacao === 'function') {
+                    calcularPrecoCotacao();
+                }
             });
         }
 
@@ -101,6 +113,10 @@
                     divmultdest.removeAttribute('hidden');
                 } else {
                     divmultdest.setAttribute('hidden', '');
+                }
+                // Recalcular preço ao mudar múltiplos destinos
+                if (typeof calcularPrecoCotacao === 'function') {
+                    calcularPrecoCotacao();
                 }
             });
         }
@@ -116,6 +132,10 @@
                 } else {
                     divAltersVolta.setAttribute('hidden', '');
                 }
+                // Recalcular preço ao mudar múltiplos aeroportos (volta)
+                if (typeof calcularPrecoCotacao === 'function') {
+                    calcularPrecoCotacao();
+                }
             });
         }
 
@@ -129,6 +149,10 @@
                     divMultDestVolta.removeAttribute('hidden');
                 } else {
                     divMultDestVolta.setAttribute('hidden', '');
+                }
+                // Recalcular preço ao mudar múltiplos destinos (volta)
+                if (typeof calcularPrecoCotacao === 'function') {
+                    calcularPrecoCotacao();
                 }
             });
         }
@@ -157,6 +181,50 @@
                     });
                 }
             });
+        }
+
+        // ==== CÁLCULO DE PREÇO DA CLASSE ====
+        window.calcularPrecoCotacao = function () {
+            const classeSelect = document.querySelector('select[name="classe"]');
+            if (!classeSelect) return;
+
+            const classeTexto = (classeSelect.options[classeSelect.selectedIndex]?.textContent || '').trim();
+            let valorClasse = 0;
+
+            if (classeTexto.includes('Todas as classes')) {
+                valorClasse = 3;
+            } else if (
+                classeTexto.includes('Econômica') ||
+                classeTexto.includes('Executiva') ||
+                classeTexto.includes('Primeira Classe')
+            ) {
+                valorClasse = 1;
+            }
+
+            // Campo oculto para envio/uso posterior
+            let inputValorClasse = document.getElementById('valor-classe-calculado');
+            if (!inputValorClasse) {
+                inputValorClasse = document.createElement('input');
+                inputValorClasse.type = 'hidden';
+                inputValorClasse.id = 'valor-classe-calculado';
+                inputValorClasse.name = 'valor_classe_calculado';
+                classeSelect.form?.appendChild(inputValorClasse);
+            }
+            inputValorClasse.value = valorClasse;
+        };
+
+        const classeSelect = document.querySelector('select[name="classe"]');
+        if (classeSelect) {
+            classeSelect.addEventListener('change', function () {
+                if (typeof calcularPrecoCotacao === 'function') {
+                    calcularPrecoCotacao();
+                }
+            });
+
+            // cálculo inicial ao carregar
+            if (typeof calcularPrecoCotacao === 'function') {
+                calcularPrecoCotacao();
+            }
         }
     });
 
@@ -217,9 +285,11 @@
         });
 
         // Close when clicking Confirmar
-        btnConfirmar.addEventListener('click', function () {
-            dropdownMenu.style.display = 'none';
-        });
+        if (btnConfirmar) {
+            btnConfirmar.addEventListener('click', function () {
+                dropdownMenu.style.display = 'none';
+            });
+        }
 
         // Close when clicking outside
         document.addEventListener('click', function (e) {
@@ -239,15 +309,19 @@
         counts[type] += delta;
 
         // Update counts in DOM
-        document.getElementById(`count-${type}`).textContent = counts[type];
-        document.getElementById(`input-${type}`).value = counts[type];
+        const countEl = document.getElementById(`count-${type}`);
+        const inputEl = document.getElementById(`input-${type}`);
+        if (countEl) countEl.textContent = counts[type];
+        if (inputEl) inputEl.value = counts[type];
 
         // Disable '-' buttons appropriately
         const minusBtn = document.getElementById(`btn-minus-${type}`);
-        if (type === 'adultos') {
-            minusBtn.disabled = counts.adultos <= 1;
-        } else {
-            minusBtn.disabled = counts[type] <= 0;
+        if (minusBtn) {
+            if (type === 'adultos') {
+                minusBtn.disabled = counts.adultos <= 1;
+            } else {
+                minusBtn.disabled = counts[type] <= 0;
+            }
         }
 
         updateSummary();
@@ -259,6 +333,9 @@
     };
 
     function updateSummary() {
+        const summaryEl = document.getElementById('passenger-summary');
+        if (!summaryEl) return;
+
         let text = `${counts.adultos} Adulto${counts.adultos > 1 ? 's' : ''}`;
         if (counts.criancas > 0) {
             text += `, ${counts.criancas} Criança${counts.criancas > 1 ? 's' : ''}`;
@@ -266,104 +343,16 @@
         if (counts.bebes > 0) {
             text += `, ${counts.bebes} Bebê${counts.bebes > 1 ? 's' : ''}`;
         }
-        document.getElementById('passenger-summary').textContent = text;
+        summaryEl.textContent = text;
     }
 
     // Initial state setup to enable/disable minus buttons properly
-    updatePassenger('adultos', 0);
-    updatePassenger('criancas', 0);
-    updatePassenger('bebes', 0);
-
-    // ==============================================
-    // Lógica para Cálculo de Cotação On-the-fly
-    // ==============================================
-    function calcularPrecoCotacao() {
-        let total = 0;
-        const addIfValue = (selector) => {
-            const el = document.querySelector(selector);
-            if (el && el.value.trim() !== "") total += 1;
-        };
-
-        // Ida
-        addIfValue('select[name="origem"]');
-        addIfValue('select[name="destino"]');
-        addIfValue('input[name="data_ida"]');
-
-        const flexIda = document.querySelector('input[name="flex_ida"]:checked');
-        if (flexIda && flexIda.value !== '0') total += 1;
-
-        if (document.getElementById('chk-mult') && document.getElementById('chk-mult').checked) {
-            addIfValue('select[name="mult_origem_ida"]');
-        }
-        if (document.getElementById('chk-mult-dest') && document.getElementById('chk-mult-dest').checked) {
-            addIfValue('select[name="mult_destino_ida"]');
-        }
-
-        // Volta
-        addIfValue('select[name="origem_volta"]');
-        addIfValue('select[name="destino_volta"]');
-        addIfValue('input[name="data_volta"]');
-
-        const flexVolta = document.querySelector('input[name="flex_volta"]:checked');
-        if (flexVolta && flexVolta.value !== '0') total += 1;
-
-        if (document.getElementById('chk-mult-volta') && document.getElementById('chk-mult-volta').checked) {
-            addIfValue('select[name="mult_origem_volta"]');
-        }
-        if (document.getElementById('chk-mult-dest-volta') && document.getElementById('chk-mult-dest-volta').checked) {
-            addIfValue('select[name="mult_destino_volta"]');
-        }
-
-        // Passageiros (Multiplica o valor R$ 1,00 pela quantidade exata de pessoas)
-        total += parseInt(document.getElementById('input-adultos').value || "0");
-        total += parseInt(document.getElementById('input-criancas').value || "0");
-        total += parseInt(document.getElementById('input-bebes').value || "0");
-
-        // Bagagens
-        const bagagens = document.querySelector('input[name="bagagens"]:checked');
-        if (bagagens) {
-            if (bagagens.value === "Todas as opções") total += 3;
-            else total += 1;
-        }
-
-        // Classe
-        const classe = document.querySelector('select[name="classe"]');
-        if (classe) {
-            if (classe.value.includes("Todas")) total += 3;
-            else total += 1;
-        }
-
-        // Observação
-        const obs = document.querySelector('textarea[name="observacao"]');
-        if (obs && obs.value.trim() !== "") total += 1;
-
-        // Consolidadoras
-        const chkTodas = document.querySelector('input[name="consolidadoras"][value="Todas"]');
-        if (chkTodas && chkTodas.checked) {
-            total += 6;
-        } else {
-            const outras = document.querySelectorAll('input[name="consolidadoras"]:not([value="Todas"]):checked');
-            total += outras.length;
-        }
-
-        // Atualizar UI
-        const precoStr = total.toFixed(2).replace('.', ',');
-        const display = document.getElementById('preco-cotacao');
-        const inputPreco = document.getElementById('input-preco-cotacao');
-
-        if (display) display.innerText = 'R$ ' + precoStr;
-        if (inputPreco) inputPreco.value = total.toFixed(2);
+    if (document.getElementById('passenger-summary')) {
+        updatePassenger('adultos', 0);
+        updatePassenger('criancas', 0);
+        updatePassenger('bebes', 0);
     }
 
-    // Attach master listeners to update on any input change
-    const formCotacao = document.getElementById('form-cotacao');
-    if (formCotacao) {
-        formCotacao.addEventListener('change', calcularPrecoCotacao);
-        formCotacao.addEventListener('input', calcularPrecoCotacao);
-
-        // Init
-        calcularPrecoCotacao();
-    }
 
     // ==============================================
     // Controle do Modal de Margem de Lucro

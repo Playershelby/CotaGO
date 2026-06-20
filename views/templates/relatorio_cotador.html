@@ -30,7 +30,12 @@
 {% endblock head %}
 
 {% block content %}
-<div class="relatorio-container">
+<div class="relatorio-container"
+     data-labels-1='{{ labels_grafico_1 | tojson | safe }}'
+     data-rendimentos='{{ dados_rendimentos | tojson | safe }}'
+     data-lucro='{{ dados_lucro | tojson | safe }}'
+     data-labels-2='{{ labels_grafico_2 | tojson | safe }}'
+     data-status='{{ dados_grafico_2 | tojson | safe }}'>
     <div class="header-actions">
         <a href="{{ url_for('user.dashboard') }}" class="btn-back">
             <i class="bi bi-arrow-left"></i> Voltar para Dashboard
@@ -153,95 +158,8 @@
         {% endif %}
     </div>
 
-    <button class="btn-pdf" onclick="window.location.href = `{{ url_for('user.gerar_relatorio_csv') }}`">Gerar
-        CSV</button>
+    <button id="btn-export-csv" class="btn-pdf">Gerar CSV</button>
 </div>
 
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Dados do servidor
-        const labelsComissoes = JSON.parse('{{ labels_grafico_1 | tojson | safe }}');
-        const dataRendimentos = JSON.parse('{{ dados_rendimentos | tojson | safe }}');
-        const dataLucro = JSON.parse('{{ dados_lucro | tojson | safe }}');
-        const labelsStatus = JSON.parse('{{ labels_grafico_2 | tojson | safe }}');
-        const dataStatus = JSON.parse('{{ dados_grafico_2 | tojson | safe }}');
-
-        // Gráfico de Rendimentos e Lucro (Barra Agrupada)
-        const ctxComissoes = document.getElementById('comissoesChart').getContext('2d');
-        new Chart(ctxComissoes, {
-            type: 'bar',
-            data: {
-                labels: labelsComissoes.length ? labelsComissoes : ['Nenhum dado'],
-                datasets: [
-                    {
-                        label: 'Rendimentos (R$)',
-                        data: dataRendimentos.length ? dataRendimentos : [0],
-                        backgroundColor: 'rgba(75, 192, 192, 0.5)',
-                        borderColor: 'rgba(75, 192, 192, 1)',
-                        borderWidth: 1,
-                        borderRadius: 4
-                    },
-                    {
-                        label: 'Lucro/Comissão (R$)',
-                        data: dataLucro.length ? dataLucro : [0],
-                        backgroundColor: 'rgba(54, 162, 235, 0.5)',
-                        borderColor: 'rgba(54, 162, 235, 1)',
-                        borderWidth: 1,
-                        borderRadius: 4
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                plugins: {
-                    legend: {
-                        labels: { color: '#e2e8f0' }
-                    }
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        ticks: { color: '#cbd5e1' },
-                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
-                    },
-                    x: {
-                        ticks: { color: '#cbd5e1' },
-                        grid: { color: 'rgba(255, 255, 255, 0.1)' }
-                    }
-                }
-            }
-        });
-
-        // Gráfico de Status (Rosca)
-        const ctxStatus = document.getElementById('statusChart').getContext('2d');
-        new Chart(ctxStatus, {
-            type: 'doughnut',
-            data: {
-                labels: labelsStatus,
-                datasets: [{
-                    label: 'Quantidade',
-                    data: dataStatus,
-                    backgroundColor: [
-                        'rgba(75, 192, 192, 0.7)', // Atendidas
-                        'rgba(255, 206, 86, 0.7)'  // Pendentes
-                    ],
-                    borderColor: [
-                        'rgba(75, 192, 192, 1)',
-                        'rgba(255, 206, 86, 1)'
-                    ],
-                    borderWidth: 1
-                }]
-            },
-            options: {
-                responsive: true,
-                plugins: {
-                    legend: {
-                        position: 'bottom',
-                        labels: { color: '#e2e8f0' }
-                    }
-                }
-            }
-        });
-    });
-</script>
+<script src="{{ url_for('static', filename='Script/Relatorios.js') }}"></script>
 {% endblock content %}

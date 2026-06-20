@@ -9,13 +9,16 @@
 
 {% block content %}
 {% block body %}
+
 <div class="container">
-    <div class="container_img">
-        <img src="{{ url_for('static', filename='img/LogoGO.png') }}" alt="logo">
+    <div class="container_logo">
+        <video src="{{ url_for('static', filename='img/Aviao-video.mp4') }}" autoplay loop muted></video>
+        <h1> Cota <span>GO</span> </h1>
     </div>
 
     <div class="container_home">
         <div class="container_login">
+
             <form action="/auth/login" method="POST">
                 {% if error %}
                 <div style="color: red; margin-bottom: 10px;">
@@ -45,46 +48,9 @@
 </div>
 
 {% endblock body %}
-{% endblock content %}
 {% block script %}
-<script>
-    function mostrarSenha() {
-        var inputPass = document.getElementById('password_login');
-        var btnShowPass = document.getElementById('btn-senha');
-
-        //verificação
-        if (inputPass.type === 'password') {
-            inputPass.setAttribute('type', 'text')
-            btnShowPass.classList.replace('bi-eye', 'bi-eye-slash')
-        } else {
-            inputPass.setAttribute('type', 'password')
-            btnShowPass.classList.replace('bi-eye-slash', 'bi-eye')
-        }
-    }
-</script>
-<script>
-    // Função para fechar mensagem flash manualmente
-    function closeFlash(element) {
-        const container = element.closest('.flash-container');
-        if (container) {
-            container.style.display = 'none';
-        }
-    }
-
-    // Fechar automaticamente após 3 segundos
-    setTimeout(function () {
-        let flashContainers = document.querySelectorAll('.flash-container');
-        flashContainers.forEach(function (container) {
-            container.style.display = 'none';
-        });
-    }, 3000);
-
-    // Alternativa: Fechar mensagens individuais
-    setTimeout(function () {
-        let flashMessages = document.querySelectorAll('.flash-message');
-        flashMessages.forEach(function (message) {
-            message.style.display = 'none';
-        });
-    }, 3000);
-</script>
+    <script src="{{ url_for('static', filename='Script/ThemeToggle.js') }}"></script>
+    <script src="{{ url_for('static', filename='Script/Common.js') }}"></script>
 {% endblock script %}
+
+{% endblock content %}

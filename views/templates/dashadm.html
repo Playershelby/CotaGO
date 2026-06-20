@@ -11,6 +11,10 @@
 
 {% block content %}
 <div class="container_dash">
+    <button id="btn-theme-toggle" type="button" aria-label="Alternar modo claro/escuro" aria-pressed="false" data-mode="dark" style="position:fixed;top:20px;right:20px;z-index:99999;padding:10px 14px;border-radius:999px;border:1px solid rgba(192,192,192,0.25);background:rgba(0,0,0,0.25);color:#c0c0c0;backdrop-filter: blur(10px);cursor:pointer;">
+        <i class="bi bi-sun" aria-hidden="true"></i>
+    </button>
+
     <!-- navbar -->
     <div class="nav-bar">
         <div class="contenerInfo">
@@ -36,5 +40,329 @@
     <div class="text-boasVindas">
         <h1>Bem‑vindo {{ user.username }}!</h1>
     </div>
+
+    <!-- Controle de Usuários e Permissões -->
+    <div class="admin-controls" style="
+                                margin-top: 35px; 
+                                padding: 20px; 
+                                justify-content: center;
+                                background-color: rgba(80 80 80 0.8); 
+                                border-radius: 2rem;
+                                box-shadow: 0 2px 8px rgba(0 0 0 0.4);">
+        <h2 style="
+            color: #0a3c7e; 
+            margin-bottom: 20px;">
+            <i class="bi bi-people-fill"></i> Controle de Permissões - Modo Agência
+        </h2>
+        
+        <!-- Mensagens de feedback -->
+        <div id="alertContainer"></div>
+
+        <!-- Tabela de Usuários -->
+        <div style="overflow-x: auto;">
+            <table class="table table-striped table-hover" id="usuariosTable">
+                <thead style="background-color: #092e5e;">
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome de Usuário</th>
+                        <th>Email</th>
+                        <th>CPF/CNPJ</th>
+                        <th>Nível</th>
+                        <th>XP</th>
+                        <th>Status Agência</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody id="usuariosTableBody">
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 20px;">
+                            <i class="bi bi-hourglass-split"></i> Carregando usuários...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p style="
+            margin-top: 15px; 
+            gap: 15px; 
+            font-size: 12px; 
+            color: #f8eded;">
+            <i class="bi bi-info-circle"></i> 
+            <strong>Liberado:</strong> Usuário pode acessar o modo agência e relatórios.
+            <strong>Bloqueado:</strong> Usuário só pode usar o modo cotador.
+        </p>
+    </div>
 </div>
+
+<style>
+    .admin-controls {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .admin-controls .table {
+        margin-bottom: 0;
+    }
+
+    .admin-controls .table th {
+        margin: 10px 10px;
+        font-weight: 600;
+        border: none;
+    }
+
+    .admin-controls .table tbody tr:hover {
+        background-color: #949494 !important;
+    }
+
+    .admin-controls .table td {
+        vertical-align: middle;
+        border-color: #dee2e6;
+    }
+
+    .status-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        text-align: center;
+        min-width: 90px;
+        gap: 15px;
+    }
+
+    .status-liberado {
+        background-color: #d4edda;
+        color: #155724;
+    }
+
+    .status-bloqueado {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+
+    .btn-toggle {
+        padding: 6px 12px;
+        font-size: 12px;
+        border-radius: 4px;
+        border: 1px solid #6366f1;
+        background-color: white;
+        color: #6366f1;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-toggle:hover {
+        background-color: #6366f1;
+        color: white;
+        transform: translateY(-2px);
+    }
+
+    .btn-toggle:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .alert {
+        padding: 12px 16px;
+        border-radius: 4px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .alert-success {
+        background-color: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+
+    .alert-error {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+
+    .alert-info {
+        background-color: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+    }
+
+    .alert-close {
+        margin-left: auto;
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 16px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        opacity: 0.7;
+        transition: opacity 0.2s ease;
+    }
+
+    .alert-close:hover {
+        opacity: 1;
+    }
+
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes slideOut {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        carregarUsuarios();
+    });
+
+    function carregarUsuarios() {
+        fetch('/user/api/usuarios')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    preencherTabelaUsuarios(data.usuarios);
+                } else {
+                    exibirAlerta('Erro ao carregar usuários: ' + data.msg, 'error');
+                }
+            })
+            .catch(error => {
+                exibirAlerta('Erro ao carregar usuários: ' + error, 'error');
+                console.error('Erro:', error);
+            });
+    }
+
+    function preencherTabelaUsuarios(usuarios) {
+        const tbody = document.getElementById('usuariosTableBody');
+        tbody.innerHTML = '';
+
+        if (usuarios.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 20px;">Nenhum usuário encontrado.</td></tr>';
+            return;
+        }
+
+        usuarios.forEach(usuario => {
+            const statusClass = usuario.agencia_enabled ? 'status-liberado' : 'status-bloqueado';
+            const statusText = usuario.agencia_enabled ? 'Liberado' : 'Bloqueado';
+            const btnText = usuario.agencia_enabled ? 'Bloquear' : 'Liberar';
+            const btnClass = usuario.agencia_enabled ? 'btn-toggle btn-bloquear' : 'btn-toggle btn-liberar';
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${usuario.id}</td>
+                <td><strong>${usuario.username}</strong></td>
+                <td>${usuario.email}</td>
+                <td>${usuario.cpf}</td>
+                <td><span style="background-color: #6366f1; color: white; padding: 4px 8px; border-radius: 4px;">Nível ${usuario.level}</span></td>
+                <td>${usuario.xp} XP</td>
+                <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                <td>
+                    <button 
+                        class="${btnClass}" 
+                        onclick="alternarPermissao(${usuario.id}, '${usuario.username}', ${usuario.agencia_enabled})"
+                        title="Clique para ${statusText === 'Liberado' ? 'bloquear' : 'liberar'} o modo agência"
+                    >
+                        ${btnText}
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function alternarPermissao(usuarioId, username, estadoAtual) {
+        const confirmacao = confirm(
+            estadoAtual 
+                ? `Tem certeza que deseja BLOQUEAR o modo agência para ${username}?` 
+                : `Tem certeza que deseja LIBERAR o modo agência para ${username}?`
+        );
+
+        if (!confirmacao) return;
+
+        fetch('/user/api/toggle-agencia', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                usuario_id: usuarioId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                exibirAlerta(data.msg, 'success');
+                carregarUsuarios();
+            } else {
+                exibirAlerta('Erro: ' + data.msg, 'error');
+            }
+        })
+        .catch(error => {
+            exibirAlerta('Erro ao alterar permissão: ' + error, 'error');
+            console.error('Erro:', error);
+        });
+    }
+
+    function exibirAlerta(mensagem, tipo) {
+        const container = document.getElementById('alertContainer');
+        const alerta = document.createElement('div');
+        alerta.className = `alert alert-${tipo}`;
+        alerta.style.animation = 'slideIn 0.3s ease';
+        
+        const iconClass = tipo === 'success' ? 'check-circle' : tipo === 'error' ? 'exclamation-circle' : 'info-circle';
+        
+        alerta.innerHTML = `
+            <i class="bi bi-${iconClass}"></i>
+            <span>${mensagem}</span>
+            <button class="alert-close" type="button" title="Fechar">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        `;
+        
+        container.appendChild(alerta);
+
+        // Função para remover o alerta com animação
+        const removerAlerta = () => {
+            alerta.style.animation = 'slideOut 0.3s ease';
+            setTimeout(() => {
+                if (alerta.parentElement) {
+                    alerta.remove();
+                }
+            }, 300);
+        };
+
+        // Botão X para fechar manualmente
+        const btnFechar = alerta.querySelector('.alert-close');
+        btnFechar.addEventListener('click', (e) => {
+            e.preventDefault();
+            clearTimeout(timeoutId);
+            removerAlerta();
+        });
+
+        // Remover alerta após 5 segundos automaticamente
+        const timeoutId = setTimeout(() => {
+            if (alerta.parentElement) {
+                removerAlerta();
+            }
+        }, 5000);
+    }
+</script>
+
 {% endblock content %}

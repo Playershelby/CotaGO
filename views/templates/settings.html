@@ -18,8 +18,13 @@
                 <li><a href="/user/settings/account"> Configurações da conta</a></li>
                 <li><a href="/user/settings/privacy"> Configurações de Privacidade</a></li>
                 <li><a href="/user/settings/pagamentos"> Configurações de Pagamento</a></li>
+                {% if show_agencia_controls %}
                 <li><a href="/user/settings/Milheiro">Configuração Milheiro</a></li>
+                {% endif %}
                 <li><a href="/user/settings/Markup">Configuração Mark up</a></li>
+                {% if show_agencia_controls %}
+                <li><a href="/user/settingsDFA">Controle de Funcionários da Agência</a></li>
+                {% endif %}
             </ul>
         </div>
         <!-- pagamentos.html (ou qualquer outro template) -->
@@ -28,17 +33,7 @@
     </div>
 
     {% block script %}
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const btnBack = document.getElementById('btn-back');
-            const destino = "{{ url_for('user.dashboard') }}";
-
-            btnBack.addEventListener('click', function (e) {
-                e.preventDefault();
-                window.location.href = destino;
-            });
-        });
-    </script>
+        <script src="{{ url_for('static', filename='Script/Settings.js') }}"></script>
     {% endblock script %}
 </body>
 {% endblock body %}

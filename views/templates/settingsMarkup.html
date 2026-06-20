@@ -20,17 +20,7 @@
     <button id="btn-back" class="btn-back"><i class="bi bi-arrow-left"></i> Voltar</button>
 
     {% block script %}
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const btnBack = document.getElementById('btn-back');
-            const destino = "{{ url_for('user.settings') }}";
-
-            btnBack.addEventListener('click', function (e) {
-                e.preventDefault();
-                window.location.href = destino;
-            });
-        });
-    </script>
+    <script src="{{ url_for('static', filename='Script/Settings.js') }}"></script>
     {% endblock script %}
 </body>
 {%endblock body%}

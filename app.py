@@ -8,6 +8,7 @@ import os
 from controllers.user_controllers import user_bp, auth_bp
 from config import config
 from models.user import db, Usuario
+from check_dependencies import configure_tesseract, print_dependency_report
 
 app = Flask(__name__, 
             template_folder=os.path.join('views', 'templates'),
@@ -15,6 +16,10 @@ app = Flask(__name__,
 app.config.from_object(config)
 app.secret_key = 'abc123'
 db.init_app(app)
+
+# Configurar Tesseract OCR e verificar dependências
+print_dependency_report()
+configure_tesseract()
 
 lm = LoginManager(app)
 lm.login_view = 'auth.login'

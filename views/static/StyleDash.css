@@ -169,7 +169,7 @@ main {
 }
 
 /* Posicionamento dos itens da Navbar (Lado Direito) */
-.nav-bar .absolute.right-0 {
+.nav-bar .absolute.right-32 {
   position: absolute;
   right: 0;
   padding-right: 1.5rem;
@@ -180,10 +180,18 @@ main {
 
 /* Saldo na Navbar */
 .saldo {
-  display: flex;
+  position: absolute;
+  left: -200px;
+  bottom: 9.5px;
   align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 100px;
+  min-height: 45px;
+  white-space: nowrap;
+  overflow: visible;
   background-color: rgba(255, 255, 255, 0.1);
-  padding: 6px 16px;
+  padding: 6px 12px;
   border-radius: 9999px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
@@ -197,7 +205,8 @@ main {
 
 .saldo span,
 .saldo i {
-  font-size: 14pt !important;
+  font-size: 12px !important;
+  white-space: nowrap;
 }
 
 @keyframes slideDown {
@@ -275,14 +284,14 @@ main {
 /* Banner com border-radius correto */
 .BanneerAnuncio {
   padding: 0;
-  margin: 24px auto;
+  margin: 0 auto;
   max-width: 1920px;
-  width: 100%;
   border: 1px solid var(--border-subtle);
-  border-radius: 20px;
+  border-radius: 2rem;
   overflow: hidden;
   box-shadow: var(--shadow-md);
   transition: all var(--transition-smooth);
+  position: relative;
 }
 
 .BanneerAnuncio:hover {
@@ -290,11 +299,25 @@ main {
   border-color: var(--border);
 }
 
-.BanneerAnuncio img {
-  width: 100%;
-  max-height: 350px;
+.bannerSlide {
+  display: flex;
+  width: 300%; /* 3 imagens x 100% */
+  animation: slideAnimation 30s infinite ease-in-out;
+}
+
+.bannerSlide img {
+  width: 33.33%; /* Divide o espaco igualmente */
+  max-height: 480px;
   object-fit: cover;
-  display: block;
+}
+
+@keyframes slideAnimation {
+  5% { transform: translateX(0); }
+  25% { transform: translateX(-33%); }
+  45% { transform: translateX(-66%); }
+  85% { transform: translateX(-100%); }
+  95% { transform: translateX(-200%); }
+  100% { transform: translateX(0); }
 }
 
 /* Classes utilitárias de cor */

@@ -22,7 +22,7 @@
                 <td>Data de Nascimento: {{ user.data_nascimento}}<br></td>
                 <!--INPUT PARA MUDAR O NICKNAME-->
                 <td><input id="inNickname" type="text" placeholder="Insira o Nickname"></td>
-                <td><button class="btn-edit" onclick="saveNickname()">Salvar</button></td>
+                <td><button id="btn-save-nickname" class="btn-edit">Salvar</button></td>
                 <!--FIM DO INPUT PARA MUDAR O NICKNAME-->
                 {% if user.profile_pic %}
                 <td><a href="{{ url_for('user.user_documents', filename=user.profile_pic) }}">
@@ -33,15 +33,18 @@
                 <td><img id="perfil_img" src="{{ url_for('static', filename='img/Perfil.png') }}" alt="foto_perdfil">
                 </td>
                 {% endif %}
-                <td><button class="btn-delete"><a href="/delete?user_id={{ user.id }}">Deletar Conta</a></button></td>
-                <td><button onclick="click()" id="btn_upload" class="btn-edit">Upload</button></td>
+                <td>
+                    <button type="button" class="btn-delete" id="btn-delete-account">Deletar Conta</button>
+                </td>
+
+                <td><button id="btn_upload" class="btn-edit">Upload</button></td>
                 <td></td>
             </tr><br>
         </div>
 
         <div id="container_documents" class="container_documents" hidden>
             <h1>📁 Seletor de Arquivos Personalizado</h1>
-            <button id="btn_close" onclick="close()"><i class="bi bi-x-circle"></i></button>
+            <button id="btn_close"><i class="bi bi-x-circle"></i></button>
             <div class="file-input-container" method="POST" enctype="multipart/form-data">
                 <form method="POST" action="/user/upload_profile_pic" enctype="multipart/form-data">
                     <input type="file" name="profile_pic" id="fileInput" class="file-input" accept="image/*">
@@ -68,124 +71,5 @@
         {% endblock content %}
 
         {% block script %}
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                const btnBack = document.getElementById('btn-back');
-                const destino = "{{ url_for('user.settings') }}";
-
-                btnBack.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    window.location.href = destino;
-                });
-            });
-        </script>
-        <script>
-            document.addEventListener('DOMContentLoaded', function click() {
-                const button = document.getElementById('btn_upload');
-                const linksNav = document.querySelector('.container_documents');
-
-                button.addEventListener('click', function click() {
-                    // Alterna a visibilidade do menu
-                    const isVisible = linksNav.classList.contains('visible');
-                    const div = document.getElementById('container_documents');
-                    div.style.display = 'block';
-                });
-                // Fechar o menu no button
-                document.getElementById('btn_close').addEventListener('click', function close() {
-                    const div = document.getElementById('container_documents');
-                    div.style.display = 'none';
-                });
-
-                // Fechar o menu ao clicar fora dele
-                document.addEventListener('click', function close(event) {
-                    if (button.contains(event.target) && !linksNav.contains(event.target) && linksNav.classList.contains('visible')) {
-                        linksNav.classList.remove('visible');
-                        linksNav.style.display = 'none';
-                    }
-                });
-
-                // Prevenir que o clique no menu feche o próprio menu
-                linksNav.addEventListener('click', function (event) {
-                    event.stopPropagation();
-                });
-            });
-        </script>
-
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                const fileInput = document.getElementById('fileInput');
-                const fileLabel = document.querySelector('.file-label');
-                const fileInfo = document.getElementById('fileInfo');
-                const filePreview = document.getElementById('filePreview');
-                // Evento quando um arquivo é selecionado
-                fileInput.addEventListener('change', function (e) {
-                    handleFiles(e.target.files);
-                });
-                // Função para manipular os arquivos selecionados
-                function handleFiles(files) {
-                    if (files.length > 0) {
-                        const file = files[0];
-
-                        setTimeout(() => {
-                            fileLabel.classList.remove('uploading');
-
-                            // Atualizar informações do arquivo
-                            fileInfo.classList.remove('empty');
-                            fileInfo.classList.add('has-file');
-                            fileInfo.innerHTML = `
-                            <div class="file-name">${file.name}</div>
-                            <div class="file-size">${formatFileSize(file.size)}</div>
-                            <div>Tipo: ${file.type || 'Desconhecido'}</div>
-                        `;
-                            // Pré-visualização de imagem
-                            if (file.type.startsWith('image/')) {
-                                const reader = new FileReader();
-                                reader.onload = function (e) {
-                                    filePreview.src = e.target.result;
-                                    filePreview.classList.add('visible');
-                                };
-                                reader.readAsDataURL(file);
-                            } else {
-                                filePreview.classList.remove('visible');
-                            }
-                        }, 1000);
-                    }
-                }
-                // Formatar tamanho do arquivo
-                function formatFileSize(bytes) {
-                    if (bytes === 0) return '0 Bytes';
-                    const k = 1024;
-                    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-                    const i = Math.floor(Math.log(bytes) / Math.log(k));
-                    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-                }
-            });
-        </script>
-        <script>
-            function saveNickname() {
-                const nickname = document.getElementById('inNickname').value;
-
-                fetch('/user/account', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ nickname: nickname }),
-                })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            alert('Nickname atualizado com sucesso!');
-                            // Opcional: recarregar a página ou atualizar o display do nickname
-                            location.reload();
-                        } else {
-                            alert('Erro ao atualizar nickname: ' + data.error);
-                        }
-                    })
-                    .catch((error) => {
-                        console.error('Error:', error);
-                        alert('Erro de conexão ao tentar atualizar o nickname.');
-                    });
-            }
-        </script>
+        <script src="{{ url_for('static', filename='Script/Settings.js') }}"></script>
         {% endblock script %}

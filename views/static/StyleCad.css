@@ -85,6 +85,32 @@ input::placeholder {
     color: #fff;
 }
 
+ .password-checklist {
+        margin-top: 5px;
+        margin-bottom: 15px;
+        font-size: 0.9em;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .check-item {
+        color: #dc3545;
+        transition: color 0.3s ease;
+    }
+
+    .check-item.valid {
+        color: #198754;
+    }
+
+    .check-item .check-icon {
+        margin-right: 8px;
+        font-weight: bold;
+        display: inline-block;
+        width: 15px;
+        text-align: center;
+    }
+
 /* Campos especiais */
 .cpf,
 .data_nasc {
